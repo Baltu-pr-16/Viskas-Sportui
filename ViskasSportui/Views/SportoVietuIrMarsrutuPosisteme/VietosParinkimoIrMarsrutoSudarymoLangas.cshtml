@@ -90,6 +90,10 @@
         mazgaiPagalId[mazgas.Id] = mazgas;
     }
 
+    // Kiekvienas maršrutas piešiamas savo spalva, o ta pati spalva rodoma lentelės eilutėje.
+    // Jei maršrutų daugiau nei spalvų, spalvos kartojamos iš naujo (dalybos liekana %).
+    string[] marsrutuSpalvos = { "#dc3545", "#fd7e14", "#6f42c1", "#d63384", "#8d6e63", "#0dcaf0" };
+
     // Pradžios taškas rodomas tik tada, kai jis jau įvestas
     string pradziosMatomumas = "hidden";
     string pradziosX = "0";
@@ -174,18 +178,20 @@
             <!-- Parinktos sporto vietos ir maršrutai iki jų -->
             <table class="table table-sm">
                 <thead>
-                    <tr><th>#</th><th>Sporto vieta</th><th>Tipas</th><th class="d-none d-md-table-cell">Adresas</th><th>Maršruto ilgis</th></tr>
+                    <tr><th>#</th><th>Sporto vieta</th><th>Tipas</th><th class="d-none d-md-table-cell">Adresas</th><th>Maršruto ilgis</th><th>Spalva</th></tr>
                 </thead>
                 <tbody>
                     @for (int i = 0; i < Model.Count; i = i + 1)
                     {
                         MarsrutoRezultatas rezultatas = Model[i];
+                        string spalva = marsrutuSpalvos[i % marsrutuSpalvos.Length];
                         <tr>
                             <td>@(i + 1)</td>
                             <td>@rezultatas.Vieta.Pavadinimas</td>
                             <td>@rezultatas.Vieta.Tipas</td>
                             <td class="d-none d-md-table-cell">@rezultatas.Vieta.Adresas</td>
                             <td>@rezultatas.Marsrutas.BendrasAtstumas.ToString("0.00", lietuviu) km</td>
+                            <td><span class="zyma-linija" style="border-top-color: @spalva"></span></td>
                         </tr>
                     }
                 </tbody>
@@ -209,14 +215,24 @@
                 <line x1="@ZemelapioX(pradzia.Ilguma)" y1="@ZemelapioY(pradzia.Platuma)" x2="@ZemelapioX(pabaiga.Ilguma)" y2="@ZemelapioY(pabaiga.Platuma)" class="gatve" />
             }
 
-            <!-- Sudaryti maršrutai -->
-            @foreach (MarsrutoRezultatas rezultatas in Model)
+            <!-- Sudaryti maršrutai.
+                 Piešiama nuo paskutinio iki pirmo, kad bendrose atkarpose viršuje
+                 matytųsi pirmasis (pagal prioritetą svarbiausias) maršrutas. -->
+            @for (int i = Model.Count - 1; i >= 0; i = i - 1)
             {
+                MarsrutoRezultatas rezultatas = Model[i];
+                string spalva = marsrutuSpalvos[i % marsrutuSpalvos.Length];
+
+                // Jungtys: nuo pradžios taško iki artimiausio kelio mazgo
+                // ir nuo paskutinio mazgo iki sporto vietos (į maršruto ilgį neįskaičiuojamos)
+                <line x1="@pradziosX" y1="@pradziosY" x2="@ZemelapioX(rezultatas.PradziosMazgas.Ilguma)" y2="@ZemelapioY(rezultatas.PradziosMazgas.Platuma)" class="jungtis" />
+                <line x1="@ZemelapioX(rezultatas.VietosMazgas.Ilguma)" y1="@ZemelapioY(rezultatas.VietosMazgas.Platuma)" x2="@ZemelapioX(rezultatas.Vieta.Ilguma)" y2="@ZemelapioY(rezultatas.Vieta.Platuma)" class="jungtis" />
+
                 foreach (KelioAtkarpa atkarpa in rezultatas.KelioAtkarpos)
                 {
                     KelioMazgas pradzia = mazgaiPagalId[atkarpa.FkPradziosMazgas];
                     KelioMazgas pabaiga = mazgaiPagalId[atkarpa.FkPabaigosMazgas];
-                    <line x1="@ZemelapioX(pradzia.Ilguma)" y1="@ZemelapioY(pradzia.Platuma)" x2="@ZemelapioX(pabaiga.Ilguma)" y2="@ZemelapioY(pabaiga.Platuma)" class="marsrutas" />
+                    <line x1="@ZemelapioX(pradzia.Ilguma)" y1="@ZemelapioY(pradzia.Platuma)" x2="@ZemelapioX(pabaiga.Ilguma)" y2="@ZemelapioY(pabaiga.Platuma)" class="marsrutas" stroke="@spalva" />
                 }
             }
 
@@ -236,7 +252,8 @@
         <p class="small text-muted mt-2">
             <span class="zyma bg-primary"></span> pradžios taškas
             <span class="zyma bg-success ms-3"></span> sporto vieta
-            <span class="zyma-linija ms-3"></span> maršrutas
+            <span class="zyma-linija ms-3"></span> maršrutas (spalva – kaip lentelėje)
+            <span class="zyma-jungtis ms-3"></span> jungtis su keliu
         </p>
     </div>
 </div>

@@ -152,11 +152,18 @@ footer {
     stroke-width: 6;
 }
 
+/* Maršruto spalva nurodoma kiekvienai linijai atskirai (stroke atributu) */
 .zemelapis .marsrutas {
     fill: none;
-    stroke: #dc3545;
     stroke-width: 4;
     stroke-dasharray: 8 6;
+}
+
+/* Jungtis nuo pradžios taško ar sporto vietos iki artimiausio kelio mazgo */
+.zemelapis .jungtis {
+    stroke: #6c757d;
+    stroke-width: 2;
+    stroke-dasharray: 2 4;
 }
 
 /* Žemėlapio legenda */
@@ -172,5 +179,12 @@ footer {
     display: inline-block;
     width: 24px;
     border-top: 3px dashed #dc3545;
+    vertical-align: middle;
+}
+
+.zyma-jungtis {
+    display: inline-block;
+    width: 24px;
+    border-top: 2px dotted #6c757d;
     vertical-align: middle;
 }

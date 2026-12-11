@@ -227,29 +227,36 @@ public class SportoVietuController : Controller
 
         List<MarsrutoRezultatas> rezultatai = new List<MarsrutoRezultatas>();
 
-        // 4. Tikrinami įvesti duomenys: abi koordinatės įvestos ir yra leistinose ribose
-        bool duomenysTeisingi = true;
+        // Maršrutų sudarymo valdiklis (sukuriant nuskaitomas kelių grafas)
+        MarsrutuSudarymoController marsrutuSudarymas = new MarsrutuSudarymoController(db);
+
+        // 4. Tikrinami įvesti duomenys:
+        //    abi koordinatės įvestos, yra leistinose ribose ir pradžios taškas yra prie kelių tinklo
+        string klaida = null;
         if (pradziosPlatuma == null || pradziosIlguma == null)
         {
-            duomenysTeisingi = false;
+            klaida = "Duomenys neteisingi: nurodykite pradžios taško platumą (−90…90) ir ilgumą (−180…180) arba spustelėkite žemėlapį.";
         }
         else if (pradziosPlatuma < -90 || pradziosPlatuma > 90)
         {
-            duomenysTeisingi = false;
+            klaida = "Duomenys neteisingi: nurodykite pradžios taško platumą (−90…90) ir ilgumą (−180…180) arba spustelėkite žemėlapį.";
         }
         else if (pradziosIlguma < -180 || pradziosIlguma > 180)
         {
-            duomenysTeisingi = false;
+            klaida = "Duomenys neteisingi: nurodykite pradžios taško platumą (−90…90) ir ilgumą (−180…180) arba spustelėkite žemėlapį.";
+        }
+        else if (marsrutuSudarymas.AtstumasIkiKeliuTinklo(pradziosPlatuma.Value, pradziosIlguma.Value) > MarsrutuSudarymoController.DidziausiasAtstumasIkiKelio)
+        {
+            klaida = "Duomenys neteisingi: pradžios taškas per toli nuo kelių tinklo (daugiau nei 1 km). Pasirinkite tašką žemėlapyje.";
         }
 
-        if (!duomenysTeisingi)
+        if (klaida != null)
         {
-            ViewBag.Klaida = "Duomenys neteisingi: nurodykite pradžios taško platumą (−90…90) ir ilgumą (−180…180) arba spustelėkite žemėlapį.";
+            ViewBag.Klaida = klaida;
             return MarsrutoLangas(rezultatai);
         }
 
         // 5. Apskaičiuojami trumpiausi atstumai kelių grafe
-        MarsrutuSudarymoController marsrutuSudarymas = new MarsrutuSudarymoController(db);
         marsrutuSudarymas.ApskaiciuotiTrumpiausiusAtstumus(pradziosPlatuma.Value, pradziosIlguma.Value);
 
         // 6. Atrenkamos kriterijus atitinkančios ir kelių grafe pasiekiamos sporto vietos

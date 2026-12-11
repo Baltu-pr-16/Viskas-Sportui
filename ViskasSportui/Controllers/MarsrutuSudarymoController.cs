@@ -12,12 +12,17 @@ namespace ViskasSportui.Controllers;
 // todėl naršyklėje adresu jo atidaryti negalima.
 //
 // Metodai kviečiami tokia tvarka (kaip 3.6 pav. sekų diagramoje):
+//   0. AtstumasIkiKeliuTinklo – tikrinant įvestą pradžios tašką;
 //   1. ApskaiciuotiTrumpiausiusAtstumus – vieną kartą, nuo pradžios taško;
 //   2. AtstumasIkiVietos – kiekvienai sporto vietai, kad būtų galima atrinkti ir surikiuoti;
 //   3. SudarytiMarsruta – kiekvienai parinktai sporto vietai.
 [NonController]
 public class MarsrutuSudarymoController
 {
+    // Kiek toliausiai (km) nuo artimiausio kelio mazgo gali būti pradžios taškas ar sporto vieta.
+    // Toliau esantys taškai laikomi nepasiekiamais kelių tinklu.
+    public const double DidziausiasAtstumasIkiKelio = 1.0;
+
     private ViskasSportuiDb db;
 
     // Kelių grafas, nuskaitytas iš DB
@@ -27,7 +32,7 @@ public class MarsrutuSudarymoController
     // Pradžios taškas ir jam artimiausias kelio mazgas
     private double pradziosPlatuma;
     private double pradziosIlguma;
-    private int pradziosMazgoId;
+    private KelioMazgas pradziosMazgas;
 
     // Trumpiausias žinomas atstumas (km) nuo pradžios mazgo iki mazgo: atstumai[mazgo id] = km
     private Dictionary<int, double> atstumai = new Dictionary<int, double>();
@@ -36,9 +41,24 @@ public class MarsrutuSudarymoController
     // Iš šių atkarpų vėliau atkuriamas maršrutas.
     private Dictionary<int, KelioAtkarpa> atejimoAtkarpos = new Dictionary<int, KelioAtkarpa>();
 
+    // Sukuriant valdiklį iš DB nuskaitomas kelių grafas
     public MarsrutuSudarymoController(ViskasSportuiDb db)
     {
         this.db = db;
+        mazgai = db.KelioMazgai.ToList();
+        atkarpos = db.KelioAtkarpos.ToList();
+    }
+
+    // 3.6 pav., 4 žingsnis (dalis): kiek kilometrų nuo taško iki artimiausio kelio mazgo.
+    // Jei kelių grafas tuščias, grąžinama -1.
+    public double AtstumasIkiKeliuTinklo(double platuma, double ilguma)
+    {
+        KelioMazgas mazgas = ArtimiausiasMazgas(platuma, ilguma);
+        if (mazgas == null)
+        {
+            return -1;
+        }
+        return AtstumasKm(platuma, ilguma, mazgas.Platuma, mazgas.Ilguma);
     }
 
     // 3.6 pav., 5 žingsnis: „Apskaičiuoti trumpiausius atstumus kelių grafe“.
@@ -49,19 +69,16 @@ public class MarsrutuSudarymoController
     //   - kartojama, kol neaplankytų pasiekiamų mazgų nelieka.
     public void ApskaiciuotiTrumpiausiusAtstumus(double platuma, double ilguma)
     {
-        mazgai = db.KelioMazgai.ToList();
-        atkarpos = db.KelioAtkarpos.ToList();
         pradziosPlatuma = platuma;
         pradziosIlguma = ilguma;
 
-        KelioMazgas pradzia = ArtimiausiasMazgas(platuma, ilguma);
-        if (pradzia == null)
+        pradziosMazgas = ArtimiausiasMazgas(platuma, ilguma);
+        if (pradziosMazgas == null)
         {
             // Kelių grafas tuščias: nė vienas mazgas nepasiekiamas
             return;
         }
-        pradziosMazgoId = pradzia.Id;
-        atstumai[pradzia.Id] = 0;
+        atstumai[pradziosMazgas.Id] = 0;
 
         List<int> aplankyti = new List<int>();
         bool yraNeaplankytu = true;
@@ -89,6 +106,14 @@ public class MarsrutuSudarymoController
         {
             return -1;
         }
+
+        // Vieta per toli nuo kelių tinklo
+        if (AtstumasKm(vieta.Platuma, vieta.Ilguma, mazgas.Platuma, mazgas.Ilguma) > DidziausiasAtstumasIkiKelio)
+        {
+            return -1;
+        }
+
+        // Iki vietos mazgo kelių grafe nueiti negalima
         if (!atstumai.ContainsKey(mazgas.Id))
         {
             return -1;
@@ -107,7 +132,7 @@ public class MarsrutuSudarymoController
         // gaunamas teisinga tvarka – nuo pradžios iki tikslo.
         List<KelioAtkarpa> kelias = new List<KelioAtkarpa>();
         int mazgoId = tikslas.Id;
-        while (mazgoId != pradziosMazgoId)
+        while (mazgoId != pradziosMazgas.Id)
         {
             KelioAtkarpa atkarpa = atejimoAtkarpos[mazgoId];
             kelias.Insert(0, atkarpa);
@@ -142,6 +167,8 @@ public class MarsrutuSudarymoController
         rezultatas.Vieta = vieta;
         rezultatas.Marsrutas = marsrutas;
         rezultatas.KelioAtkarpos = kelias;
+        rezultatas.PradziosMazgas = pradziosMazgas;
+        rezultatas.VietosMazgas = tikslas;
         return rezultatas;
     }
 
@@ -207,17 +234,13 @@ public class MarsrutuSudarymoController
     }
 
     // Kelio mazgas, esantis arčiausiai nurodytų koordinačių. Jei mazgų nėra, grąžinama null.
-    // Atstumas lyginamas pagal koordinačių skirtumų kvadratų sumą (Pitagoro teorema be šaknies):
-    // šaknis nereikalinga, nes ieškome tik mažiausio, o mažame plote to pakanka.
     private KelioMazgas ArtimiausiasMazgas(double platuma, double ilguma)
     {
         KelioMazgas artimiausias = null;
         double maziausias = double.MaxValue;
         foreach (KelioMazgas mazgas in mazgai)
         {
-            double skirtumasPlatumos = mazgas.Platuma - platuma;
-            double skirtumasIlgumos = mazgas.Ilguma - ilguma;
-            double atstumas = skirtumasPlatumos * skirtumasPlatumos + skirtumasIlgumos * skirtumasIlgumos;
+            double atstumas = AtstumasKm(platuma, ilguma, mazgas.Platuma, mazgas.Ilguma);
             if (atstumas < maziausias)
             {
                 maziausias = atstumas;
@@ -226,12 +249,28 @@ public class MarsrutuSudarymoController
         }
         return artimiausias;
     }
+
+    // Atstumas kilometrais tiesia linija tarp dviejų taškų.
+    // Mažame plote (vieno miesto) Žemės paviršių galima laikyti plokščiu:
+    //   1 platumos laipsnis ≈ 111,32 km;
+    //   1 ilgumos laipsnis ≈ 111,32 km × cos(platumos) (Kaune ≈ 64 km).
+    // Tada atstumas apskaičiuojamas pagal Pitagoro teoremą.
+    private double AtstumasKm(double platuma1, double ilguma1, double platuma2, double ilguma2)
+    {
+        double kmPlatumos = (platuma2 - platuma1) * 111.32;
+        double kmIlgumos = (ilguma2 - ilguma1) * 111.32 * Math.Cos(platuma1 * Math.PI / 180);
+        return Math.Sqrt(kmPlatumos * kmPlatumos + kmIlgumos * kmIlgumos);
+    }
 }
 
-// Techninė klasė vienam rezultatų lango įrašui: sporto vieta, maršrutas iki jos ir maršruto atkarpos
+// Techninė klasė vienam rezultatų lango įrašui: sporto vieta, maršrutas iki jos ir maršruto atkarpos.
+// PradziosMazgas ir VietosMazgas reikalingi tik žemėlapiui: jungtims nuo pradžios taško
+// iki kelio ir nuo kelio iki sporto vietos nupiešti.
 public class MarsrutoRezultatas
 {
     public SportoVieta Vieta { get; set; }
     public Marsrutas Marsrutas { get; set; }
     public List<KelioAtkarpa> KelioAtkarpos { get; set; }
+    public KelioMazgas PradziosMazgas { get; set; }
+    public KelioMazgas VietosMazgas { get; set; }
 }
