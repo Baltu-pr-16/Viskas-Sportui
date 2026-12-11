@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using ViskasSportui.Models;
 
 namespace ViskasSportui.Controllers;
@@ -29,6 +30,10 @@ public class MarsrutuSudarymoController
     private List<KelioMazgas> mazgai = new List<KelioMazgas>();
     private List<KelioAtkarpa> atkarpos = new List<KelioAtkarpa>();
 
+    // Kiekvieno mazgo atkarpos: mazgoAtkarpos[mazgo id] = atkarpos, kurios jame prasideda arba baigiasi.
+    // Sudaroma vieną kartą, kad ieškant mazgo kaimynų nereikėtų peržiūrėti visų atkarpų.
+    private Dictionary<int, List<KelioAtkarpa>> mazgoAtkarpos = new Dictionary<int, List<KelioAtkarpa>>();
+
     // Pradžios taškas ir jam artimiausias kelio mazgas
     private double pradziosPlatuma;
     private double pradziosIlguma;
@@ -47,6 +52,16 @@ public class MarsrutuSudarymoController
         this.db = db;
         mazgai = db.KelioMazgai.ToList();
         atkarpos = db.KelioAtkarpos.ToList();
+
+        foreach (KelioMazgas mazgas in mazgai)
+        {
+            mazgoAtkarpos[mazgas.Id] = new List<KelioAtkarpa>();
+        }
+        foreach (KelioAtkarpa atkarpa in atkarpos)
+        {
+            mazgoAtkarpos[atkarpa.FkPradziosMazgas].Add(atkarpa);
+            mazgoAtkarpos[atkarpa.FkPabaigosMazgas].Add(atkarpa);
+        }
     }
 
     // 3.6 pav., 4 žingsnis (dalis): kiek kilometrų nuo taško iki artimiausio kelio mazgo.
@@ -63,10 +78,10 @@ public class MarsrutuSudarymoController
 
     // 3.6 pav., 5 žingsnis: „Apskaičiuoti trumpiausius atstumus kelių grafe“.
     // Naudojamas Dijkstros algoritmas:
-    //   - pradžios mazgo atstumas 0;
-    //   - kaskart imamas artimiausias dar neaplankytas mazgas;
-    //   - per jį patikslinami kaimyninių mazgų atstumai;
-    //   - kartojama, kol neaplankytų pasiekiamų mazgų nelieka.
+    //   - pradžios mazgo atstumas 0, jis pirmasis „laukiantis“ mazgas;
+    //   - kaskart iš laukiančių imamas artimiausias mazgas (jo atstumas jau galutinis);
+    //   - per jį patikslinami kaimyninių mazgų atstumai, pasiekti kaimynai tampa laukiančiais;
+    //   - kartojama, kol laukiančių mazgų nelieka.
     public void ApskaiciuotiTrumpiausiusAtstumus(double platuma, double ilguma)
     {
         pradziosPlatuma = platuma;
@@ -80,22 +95,16 @@ public class MarsrutuSudarymoController
         }
         atstumai[pradziosMazgas.Id] = 0;
 
-        // Aplankyti mazgai laikomi HashSet rinkinyje: jis akimirksniu atsako, ar mazgas jau aplankytas.
-        // (Su List tektų kiekvieną kartą peržiūrėti visą sąrašą, o mazgų grafe – tūkstančiai.)
-        HashSet<int> aplankyti = new HashSet<int>();
-        bool yraNeaplankytu = true;
-        while (yraNeaplankytu)
+        // Laukiantys mazgai: jau pasiekti, bet dar neapdoroti.
+        // HashSet – rinkinys, į kurį greitai pridedama ir iš kurio greitai pašalinama.
+        HashSet<int> laukiantys = new HashSet<int>();
+        laukiantys.Add(pradziosMazgas.Id);
+
+        while (laukiantys.Count > 0)
         {
-            int dabartinis = ArtimiausiasNeaplankytasMazgas(aplankyti);
-            if (dabartinis == -1)
-            {
-                yraNeaplankytu = false;
-            }
-            else
-            {
-                aplankyti.Add(dabartinis);
-                PatikslintiKaimynuAtstumus(dabartinis);
-            }
+            int dabartinis = ArtimiausiasLaukiantisMazgas(laukiantys);
+            laukiantys.Remove(dabartinis);
+            PatikslintiKaimynuAtstumus(dabartinis, laukiantys);
         }
     }
 
@@ -152,16 +161,23 @@ public class MarsrutuSudarymoController
         // Jei pradžios taškas prie pat sporto vietos, kelio nereikia ir maršrutas neišsaugomas.
         if (kelias.Count > 0)
         {
-            db.Marsrutai.Add(marsrutas);
-            db.SaveChanges();
-
-            // Ryšys „sudarytas iš“ saugomas tarpinėje lentelėje „marsruto_kelio_atkarpos“.
-            // Jai atskiros klasės nėra, todėl eilutės įrašomos SQL sakiniu.
-            // {atkarpa.Id} ir {marsrutas.Id} EF perduoda kaip parametrus, o ne įklijuoja į tekstą,
-            // todėl SQL injekcijos pavojaus nėra.
-            foreach (KelioAtkarpa atkarpa in kelias)
+            // Maršrutas ir jo atkarpos įrašomi vienoje transakcijoje: arba visi įrašai, arba nė vienas.
+            // Be to, DB pakeitimus į diską įrašo vieną kartą (per Commit), o ne po kiekvieno sakinio – taip greičiau.
+            using (IDbContextTransaction transakcija = db.Database.BeginTransaction())
             {
-                db.Database.ExecuteSql($"INSERT INTO marsruto_kelio_atkarpos(fk_kelio_atkarpa, fk_marsrutas) VALUES ({atkarpa.Id}, {marsrutas.Id})");
+                db.Marsrutai.Add(marsrutas);
+                db.SaveChanges();
+
+                // Ryšys „sudarytas iš“ saugomas tarpinėje lentelėje „marsruto_kelio_atkarpos“.
+                // Jai atskiros klasės nėra, todėl eilutės įrašomos SQL sakiniu.
+                // {atkarpa.Id} ir {marsrutas.Id} EF perduoda kaip parametrus, o ne įklijuoja į tekstą,
+                // todėl SQL injekcijos pavojaus nėra.
+                foreach (KelioAtkarpa atkarpa in kelias)
+                {
+                    db.Database.ExecuteSql($"INSERT INTO marsruto_kelio_atkarpos(fk_kelio_atkarpa, fk_marsrutas) VALUES ({atkarpa.Id}, {marsrutas.Id})");
+                }
+
+                transakcija.Commit();
             }
         }
 
@@ -176,15 +192,14 @@ public class MarsrutuSudarymoController
 
     // ---------- Pagalbiniai metodai ----------
 
-    // Dijkstros algoritmo žingsnis: randamas dar neaplankytas mazgas su mažiausiu atstumu.
-    // Jei tokių nebeliko, grąžinama -1.
-    private int ArtimiausiasNeaplankytasMazgas(HashSet<int> aplankyti)
+    // Dijkstros algoritmo žingsnis: iš laukiančių mazgų randamas tas, iki kurio atstumas mažiausias
+    private int ArtimiausiasLaukiantisMazgas(HashSet<int> laukiantys)
     {
         int artimiausias = -1;
         double maziausiasAtstumas = double.MaxValue;
-        foreach (int mazgoId in atstumai.Keys)
+        foreach (int mazgoId in laukiantys)
         {
-            if (!aplankyti.Contains(mazgoId) && atstumai[mazgoId] < maziausiasAtstumas)
+            if (atstumai[mazgoId] < maziausiasAtstumas)
             {
                 artimiausias = mazgoId;
                 maziausiasAtstumas = atstumai[mazgoId];
@@ -194,30 +209,30 @@ public class MarsrutuSudarymoController
     }
 
     // Dijkstros algoritmo žingsnis: per nurodytą mazgą patikslinami kaimyninių mazgų atstumai.
-    // Jei per šį mazgą iki kaimyno gaunasi trumpiau nei buvo žinoma, atstumas pakeičiamas.
-    private void PatikslintiKaimynuAtstumus(int mazgoId)
+    // Jei per šį mazgą iki kaimyno gaunasi trumpiau nei buvo žinoma, atstumas pakeičiamas
+    // ir kaimynas įtraukiamas į laukiančius. Jau apdoroto mazgo atstumas nebesumažėja,
+    // todėl jis į laukiančius nebegrįžta.
+    private void PatikslintiKaimynuAtstumus(int mazgoId, HashSet<int> laukiantys)
     {
-        foreach (KelioAtkarpa atkarpa in atkarpos)
+        // Atkarpa laikoma dvikrype: ja galima eiti abiem kryptimis
+        foreach (KelioAtkarpa atkarpa in mazgoAtkarpos[mazgoId])
         {
-            // Atkarpa laikoma dvikrype: ja galima eiti abiem kryptimis
-            bool atkarpaPrieMazgo = atkarpa.FkPradziosMazgas == mazgoId || atkarpa.FkPabaigosMazgas == mazgoId;
-            if (atkarpaPrieMazgo)
-            {
-                int kaimynas = KitasAtkarposGalas(atkarpa, mazgoId);
-                double naujasAtstumas = atstumai[mazgoId] + atkarpa.Atstumas;
+            int kaimynas = KitasAtkarposGalas(atkarpa, mazgoId);
+            double naujasAtstumas = atstumai[mazgoId] + atkarpa.Atstumas;
 
-                if (!atstumai.ContainsKey(kaimynas))
-                {
-                    // Kaimynas pasiektas pirmą kartą
-                    atstumai[kaimynas] = naujasAtstumas;
-                    atejimoAtkarpos[kaimynas] = atkarpa;
-                }
-                else if (naujasAtstumas < atstumai[kaimynas])
-                {
-                    // Rastas trumpesnis kelias iki kaimyno
-                    atstumai[kaimynas] = naujasAtstumas;
-                    atejimoAtkarpos[kaimynas] = atkarpa;
-                }
+            if (!atstumai.ContainsKey(kaimynas))
+            {
+                // Kaimynas pasiektas pirmą kartą
+                atstumai[kaimynas] = naujasAtstumas;
+                atejimoAtkarpos[kaimynas] = atkarpa;
+                laukiantys.Add(kaimynas);
+            }
+            else if (naujasAtstumas < atstumai[kaimynas])
+            {
+                // Rastas trumpesnis kelias iki kaimyno
+                atstumai[kaimynas] = naujasAtstumas;
+                atejimoAtkarpos[kaimynas] = atkarpa;
+                laukiantys.Add(kaimynas);
             }
         }
     }
