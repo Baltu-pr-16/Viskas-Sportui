@@ -28,6 +28,8 @@ Tą patį galima atlikti per phpMyAdmin: sukurti duomenų bazę `viskas_sportui`
 - `script.ddl` – lentelės pagal galutinę duomenų bazės schemą;
 - `pradiniai_duomenys.sql` – kelių grafas, sporto vietos ir pradinės paskyros.
 
+Kelių grafas (Kauno centro gatvės ir pėsčiųjų takai) ir sporto vietų koordinatės paruoštos iš [OpenStreetMap](https://www.openstreetmap.org/copyright) duomenų (© OpenStreetMap contributors, ODbL licencija). Duomenys į DB įrašomi vieną kartą, o maršrutus sistema skaičiuoja tik pagal savo duomenų bazę.
+
 Prisijungimo prie duomenų bazės nustatymai saugomi faile `ViskasSportui/appsettings.json` (numatyta: `localhost:3306`, naudotojas `root` be slaptažodžio).
 
 ### Programa

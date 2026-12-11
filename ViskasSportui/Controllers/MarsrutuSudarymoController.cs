@@ -80,7 +80,9 @@ public class MarsrutuSudarymoController
         }
         atstumai[pradziosMazgas.Id] = 0;
 
-        List<int> aplankyti = new List<int>();
+        // Aplankyti mazgai laikomi HashSet rinkinyje: jis akimirksniu atsako, ar mazgas jau aplankytas.
+        // (Su List tektų kiekvieną kartą peržiūrėti visą sąrašą, o mazgų grafe – tūkstančiai.)
+        HashSet<int> aplankyti = new HashSet<int>();
         bool yraNeaplankytu = true;
         while (yraNeaplankytu)
         {
@@ -176,7 +178,7 @@ public class MarsrutuSudarymoController
 
     // Dijkstros algoritmo žingsnis: randamas dar neaplankytas mazgas su mažiausiu atstumu.
     // Jei tokių nebeliko, grąžinama -1.
-    private int ArtimiausiasNeaplankytasMazgas(List<int> aplankyti)
+    private int ArtimiausiasNeaplankytasMazgas(HashSet<int> aplankyti)
     {
         int artimiausias = -1;
         double maziausiasAtstumas = double.MaxValue;
