@@ -1,0 +1,343 @@
+using System.Globalization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using ViskasSportui.Models;
+
+namespace ViskasSportui.Controllers;
+
+// „Sporto vietų valdiklis“ (analizės diagramos 3.26–3.30, architektūra 4.1 pav.).
+// Duomenys skaitomi ir rašomi į DB lentelę „sporto_vieta“.
+public class SportoVietuController : Controller
+{
+    private ViskasSportuiDb db;
+
+    // DB objektą valdikliui perduoda ASP.NET (užregistruotas Program.cs)
+    public SportoVietuController(ViskasSportuiDb db)
+    {
+        this.db = db;
+    }
+
+    // Sporto vietų peržiūros langas: sąrašas, filtravimas ir pasirinktos vietos informacija (3.3 pav.).
+    // Jei id = 0, sporto vieta dar nepasirinkta.
+    public IActionResult Perziura(string pavadinimas, string tipas, int id)
+    {
+        List<SportoVieta> visosVietos = db.SportoVietos.ToList();
+
+        // Atrenkamos vietos, atitinkančios filtrą. Tuščias filtro laukas reiškia „bet koks“.
+        List<SportoVieta> vietos = new List<SportoVieta>();
+        foreach (SportoVieta vieta in visosVietos)
+        {
+            bool tinkaPavadinimas = string.IsNullOrWhiteSpace(pavadinimas)
+                || vieta.Pavadinimas.ToLower().Contains(pavadinimas.ToLower());
+            bool tinkaTipas = string.IsNullOrWhiteSpace(tipas) || vieta.Tipas == tipas;
+
+            if (tinkaPavadinimas && tinkaTipas)
+            {
+                vietos.Add(vieta);
+            }
+        }
+
+        // Pasirinktos sporto vietos informacija
+        if (id != 0)
+        {
+            SportoVieta pasirinkta = db.SportoVietos.Find(id);
+            if (pasirinkta == null)
+            {
+                ViewBag.Klaida = "Sporto vietos duomenų rasti nepavyko.";
+            }
+            ViewBag.Pasirinkta = pasirinkta;
+        }
+
+        ViewBag.Pavadinimas = pavadinimas;
+        ViewBag.Tipas = tipas;
+        ViewBag.Tipai = Tipai(visosVietos);
+        return View("~/Views/SportoVietuIrMarsrutuPosisteme/SportoVietuPerziurosLangas.cshtml", vietos);
+    }
+
+    // Sporto vietos įvedimo langas (3.4 pav.).
+    // Langas pats parodo, kad funkcija prieinama tik administratoriui.
+    public IActionResult Ivesti()
+    {
+        ViewBag.Tipai = Tipai(db.SportoVietos.ToList());
+        return View("~/Views/SportoVietuIrMarsrutuPosisteme/SportoVietosIvedimoLangas.cshtml", new SportoVieta());
+    }
+
+    [HttpPost]
+    public IActionResult Ivesti(SportoVieta vieta)
+    {
+        // Įvesti gali tik administratorius. Kitiems langas parodo, kad funkcija neprieinama.
+        if (HttpContext.Session.GetString("Role") != "Administratorius")
+        {
+            return View("~/Views/SportoVietuIrMarsrutuPosisteme/SportoVietosIvedimoLangas.cshtml", vieta);
+        }
+
+        // Tikrinami įvesti duomenys
+        string klaida = TikrintiDuomenis(vieta);
+        if (klaida != null)
+        {
+            ViewBag.Klaida = klaida;
+        }
+        else
+        {
+            // Išsaugoma nauja sporto vieta
+            vieta.Id = 0;
+            db.SportoVietos.Add(vieta);
+            db.SaveChanges();
+            ViewBag.Sekme = "Sporto vieta sėkmingai įvesta.";
+
+            // Forma išvaloma kitai vietai įvesti
+            ModelState.Clear();
+            vieta = new SportoVieta();
+        }
+
+        ViewBag.Tipai = Tipai(db.SportoVietos.ToList());
+        return View("~/Views/SportoVietuIrMarsrutuPosisteme/SportoVietosIvedimoLangas.cshtml", vieta);
+    }
+
+    // Sporto vietos redagavimo forma su esamais duomenimis (3.5 pav.)
+    public IActionResult Redaguoti(int id)
+    {
+        SportoVieta vieta = db.SportoVietos.Find(id);
+        if (vieta == null)
+        {
+            ViewBag.Klaida = "Sporto vietos duomenų rasti nepavyko.";
+        }
+        ViewBag.Tipai = Tipai(db.SportoVietos.ToList());
+        return View("~/Views/SportoVietuIrMarsrutuPosisteme/SportoVietosRedagavimoForma.cshtml", vieta);
+    }
+
+    [HttpPost]
+    public IActionResult Redaguoti(SportoVieta vieta)
+    {
+        // Redaguoti gali tik administratorius. Kitiems langas parodo, kad funkcija neprieinama.
+        if (HttpContext.Session.GetString("Role") != "Administratorius")
+        {
+            return View("~/Views/SportoVietuIrMarsrutuPosisteme/SportoVietosRedagavimoForma.cshtml", vieta);
+        }
+
+        // Tikrinami pakeisti duomenys
+        SportoVieta esama = db.SportoVietos.Find(vieta.Id);
+        string klaida = TikrintiDuomenis(vieta);
+        if (esama == null)
+        {
+            ViewBag.Klaida = "Sporto vietos duomenų rasti nepavyko.";
+        }
+        else if (klaida != null)
+        {
+            ViewBag.Klaida = klaida;
+        }
+        else
+        {
+            // Išsaugomi sporto vietos pakeitimai
+            esama.Pavadinimas = vieta.Pavadinimas;
+            esama.Aprasymas = vieta.Aprasymas;
+            esama.Adresas = vieta.Adresas;
+            esama.Platuma = vieta.Platuma;
+            esama.Ilguma = vieta.Ilguma;
+            esama.Tipas = vieta.Tipas;
+            db.SaveChanges();
+            ViewBag.Sekme = "Sporto vieta sėkmingai paredaguota.";
+        }
+
+        ViewBag.Tipai = Tipai(db.SportoVietos.ToList());
+        return View("~/Views/SportoVietuIrMarsrutuPosisteme/SportoVietosRedagavimoForma.cshtml", vieta);
+    }
+
+    // Sporto vietos šalinimo patvirtinimo langas (3.2 pav.)
+    public IActionResult Salinti(int id)
+    {
+        SportoVieta vieta = db.SportoVietos.Find(id);
+        if (vieta == null)
+        {
+            ViewBag.Klaida = "Sporto vietos duomenų rasti nepavyko.";
+        }
+        return View("~/Views/SportoVietuIrMarsrutuPosisteme/SportoVietosSalinimoPatvirtinimoLangas.cshtml", vieta);
+    }
+
+    // Šalinimas, kai šalinimo patvirtinimo lange paspaudžiamas „Patvirtinti“ (3.2 pav.).
+    // Rezultatas parodomas sporto vietų peržiūros lange.
+    [HttpPost]
+    public IActionResult SalintiPatvirtinta(int id)
+    {
+        // Šalinti gali tik administratorius
+        if (HttpContext.Session.GetString("Role") != "Administratorius")
+        {
+            ViewBag.Klaida = "Funkcija prieinama tik administratoriui.";
+            return Perziura("", "", 0);
+        }
+
+        SportoVieta vieta = db.SportoVietos.Find(id);
+        if (vieta == null)
+        {
+            ViewBag.Klaida = "Sporto vietos pašalinti nepavyko.";
+            return Perziura("", "", 0);
+        }
+
+        try
+        {
+            // Į vietą vedantys maršrutai be jos neturi prasmės, todėl pašalinami kartu
+            // (lentelėje „marsrutas“ yra išorinis raktas į sporto vietą)
+            db.Database.ExecuteSql($"DELETE FROM marsruto_kelio_atkarpos WHERE fk_marsrutas IN (SELECT id FROM marsrutas WHERE fk_sporto_vieta = {id})");
+            db.Database.ExecuteSql($"DELETE FROM marsrutas WHERE fk_sporto_vieta = {id}");
+
+            db.SportoVietos.Remove(vieta);
+            db.SaveChanges();
+            ViewBag.Sekme = "Sporto vieta sėkmingai pašalinta.";
+        }
+        catch (Exception)
+        {
+            ViewBag.Klaida = "Sporto vietos pašalinti nepavyko.";
+        }
+        return Perziura("", "", 0);
+    }
+
+    // Vietos parinkimo ir maršruto sudarymo langas: pradžios taško ir kriterijų įvedimo forma (3.6 pav.)
+    public IActionResult Marsrutas()
+    {
+        ViewBag.Prioritetas = "atstumas";
+        return MarsrutoLangas(new List<MarsrutoRezultatas>());
+    }
+
+    // Vietos parinkimas ir maršruto sudarymas (3.6 pav., 3.30 pav.)
+    [HttpPost]
+    public IActionResult Marsrutas(double? pradziosPlatuma, double? pradziosIlguma, string tipas, string prioritetas)
+    {
+        // Įvesti duomenys paliekami formoje
+        ViewBag.PradziosPlatuma = pradziosPlatuma;
+        ViewBag.PradziosIlguma = pradziosIlguma;
+        ViewBag.Tipas = tipas;
+        ViewBag.Prioritetas = prioritetas;
+
+        List<MarsrutoRezultatas> rezultatai = new List<MarsrutoRezultatas>();
+
+        // 4. Tikrinami įvesti duomenys
+        if (pradziosPlatuma == null || pradziosIlguma == null
+            || pradziosPlatuma < -90 || pradziosPlatuma > 90
+            || pradziosIlguma < -180 || pradziosIlguma > 180)
+        {
+            ViewBag.Klaida = "Duomenys neteisingi: nurodykite pradžios taško platumą (−90…90) ir ilgumą (−180…180) arba spustelėkite žemėlapį.";
+            return MarsrutoLangas(rezultatai);
+        }
+
+        // 5. Apskaičiuojami trumpiausi atstumai kelių grafe
+        MarsrutuSudarymoController marsrutuSudarymas = new MarsrutuSudarymoController(db);
+        marsrutuSudarymas.ApskaiciuotiTrumpiausiusAtstumus(pradziosPlatuma.Value, pradziosIlguma.Value);
+
+        // 6. Atrenkamos kriterijus atitinkančios ir kelių grafe pasiekiamos sporto vietos
+        List<SportoVieta> tinkamos = new List<SportoVieta>();
+        Dictionary<int, double> atstumai = new Dictionary<int, double>();
+        foreach (SportoVieta vieta in db.SportoVietos.ToList())
+        {
+            bool tinkaTipas = string.IsNullOrWhiteSpace(tipas) || vieta.Tipas == tipas;
+            double atstumas = marsrutuSudarymas.AtstumasIkiVietos(vieta);
+            if (tinkaTipas && atstumas >= 0)
+            {
+                tinkamos.Add(vieta);
+                atstumai[vieta.Id] = atstumas;
+            }
+        }
+
+        if (tinkamos.Count == 0)
+        {
+            ViewBag.Klaida = "Tinkamų sporto vietų nerasta.";
+            return MarsrutoLangas(rezultatai);
+        }
+
+        // 7. Sporto vietos surikiuojamos pagal pasirinktą prioritetą
+        Rikiuoti(tinkamos, atstumai, prioritetas);
+
+        // 8–9. Nustatomos kelio atkarpos ir sudaromi maršrutai iki parinktų vietų
+        foreach (SportoVieta vieta in tinkamos)
+        {
+            rezultatai.Add(marsrutuSudarymas.SudarytiMarsruta(vieta));
+        }
+
+        // 10. Pateikiamos parinktos sporto vietos ir maršrutai
+        return MarsrutoLangas(rezultatai);
+    }
+
+    // ---------- Pagalbiniai metodai ----------
+
+    // Vietos parinkimo ir maršruto sudarymo langas su žemėlapio duomenimis
+    private IActionResult MarsrutoLangas(List<MarsrutoRezultatas> rezultatai)
+    {
+        List<SportoVieta> vietos = db.SportoVietos.ToList();
+        ViewBag.Tipai = Tipai(vietos);
+        ViewBag.Vietos = vietos;
+        ViewBag.KelioMazgai = db.KelioMazgai.ToList();
+        ViewBag.KelioAtkarpos = db.KelioAtkarpos.ToList();
+        return View("~/Views/SportoVietuIrMarsrutuPosisteme/VietosParinkimoIrMarsrutoSudarymoLangas.cshtml", rezultatai);
+    }
+
+    // Rikiavimas išrinkimo būdu: į kiekvieną poziciją perkeliama „mažiausia“ likusi vieta.
+    // Prioritetas „pavadinimas“ – pagal abėcėlę, kitu atveju – artimiausios pirmiau.
+    private void Rikiuoti(List<SportoVieta> vietos, Dictionary<int, double> atstumai, string prioritetas)
+    {
+        CultureInfo lietuviu = new CultureInfo("lt-LT");
+        for (int i = 0; i < vietos.Count; i = i + 1)
+        {
+            int maziausia = i;
+            for (int j = i + 1; j < vietos.Count; j = j + 1)
+            {
+                bool pirmesne;
+                if (prioritetas == "pavadinimas")
+                {
+                    pirmesne = string.Compare(vietos[j].Pavadinimas, vietos[maziausia].Pavadinimas, lietuviu, CompareOptions.None) < 0;
+                }
+                else
+                {
+                    pirmesne = atstumai[vietos[j].Id] < atstumai[vietos[maziausia].Id];
+                }
+
+                if (pirmesne)
+                {
+                    maziausia = j;
+                }
+            }
+
+            SportoVieta laikina = vietos[i];
+            vietos[i] = vietos[maziausia];
+            vietos[maziausia] = laikina;
+        }
+    }
+
+    // Tikrina sporto vietos duomenis pagal DB lentelės „sporto_vieta“ apribojimus.
+    // Grąžina klaidos pranešimą arba null, jei duomenys teisingi.
+    private string TikrintiDuomenis(SportoVieta vieta)
+    {
+        // Platuma ir ilguma neįvestos arba įvestos ne skaičiais
+        if (!ModelState.IsValid)
+        {
+            return "Duomenys neteisingi: platuma ir ilguma turi būti skaičiai.";
+        }
+        if (string.IsNullOrWhiteSpace(vieta.Pavadinimas) || string.IsNullOrWhiteSpace(vieta.Adresas)
+            || string.IsNullOrWhiteSpace(vieta.Tipas))
+        {
+            return "Duomenys neteisingi: įveskite pavadinimą, adresą ir tipą.";
+        }
+        if (vieta.Pavadinimas.Length > 150 || vieta.Adresas.Length > 255 || vieta.Tipas.Length > 100)
+        {
+            return "Duomenys neteisingi: pavadinimas gali būti iki 150, adresas – iki 255, tipas – iki 100 simbolių.";
+        }
+        if (vieta.Platuma < -90 || vieta.Platuma > 90 || vieta.Ilguma < -180 || vieta.Ilguma > 180)
+        {
+            return "Duomenys neteisingi: platuma turi būti nuo −90 iki 90, ilguma – nuo −180 iki 180.";
+        }
+        return null;
+    }
+
+    // Skirtingi sporto vietų tipai filtrui ir formoms
+    private List<string> Tipai(List<SportoVieta> vietos)
+    {
+        List<string> tipai = new List<string>();
+        foreach (SportoVieta vieta in vietos)
+        {
+            if (!tipai.Contains(vieta.Tipas))
+            {
+                tipai.Add(vieta.Tipas);
+            }
+        }
+        tipai.Sort();
+        return tipai;
+    }
+}

@@ -1,6 +1,6 @@
 @{
-    // Imituojama naudotojo rolė: null = svečias, "Registruotas" arba "Administratorius"
-    string role = Context.Request.Cookies["Role"];
+    // Prisijungusio naudotojo rolė iš sesijos: null = svečias, "Registruotas" arba "Administratorius"
+    string role = Context.Session.GetString("Role");
 
     // Kuris langas dabar atidarytas – pagal tai meniu punktas pažymimas žaliu pabraukimu
     string valdiklis = ViewContext.RouteData.Values["controller"].ToString();
@@ -14,23 +14,24 @@
     string treniruociuKlase = "nav-link dropdown-toggle";
     string sportoRenginiuKlase = "nav-link dropdown-toggle";
 
-    if (valdiklis == "SportoVietos" && veiksmas == "Marsrutas")
+    if (valdiklis == "SportoVietu" && veiksmas == "Marsrutas")
     {
         marsrutoKlase = "nav-link active";
     }
-    else if (valdiklis == "SportoVietos")
+    else if (valdiklis == "SportoVietu")
     {
         sportoVietuKlase = "nav-link active";
     }
-    else if (valdiklis == "SportoPrekes")
+    else if (valdiklis == "SportoPrekiu" || valdiklis == "SportoPrekiuIrPasiulymu")
     {
         sportoPrekiuKlase = "nav-link active";
     }
-    else if (valdiklis == "TreniruociuProgramos" || valdiklis == "Treniruotes")
+    else if (valdiklis == "IntensyvumoSkaiciavimo" || valdiklis == "TreniruotesSudarymo" || valdiklis == "ProgramuPerziuros"
+             || valdiklis == "ProgramosRedagavimo" || valdiklis == "ProgramosSalinimo")
     {
         treniruociuKlase = "nav-link dropdown-toggle active";
     }
-    else if (valdiklis == "SportoRenginiai")
+    else if (valdiklis == "RenginiuPerziuros" || valdiklis == "RenginiuRekomendavimo" || valdiklis == "RenginiuValdymo")
     {
         sportoRenginiuKlase = "nav-link dropdown-toggle active";
     }
@@ -54,13 +55,9 @@
     <link rel="stylesheet" href="~/css/site.css" />
 </head>
 <body>
-    <div class="prototipo-juosta">
-        3-iojo laboratorinio GUI prototipas
-    </div>
-
     <nav class="navbar navbar-expand-lg">
         <div class="container">
-            <a class="navbar-brand" asp-controller="Home" asp-action="Index">
+            <a class="navbar-brand" asp-controller="NaudotojuPaskyru" asp-action="Pagrindinis">
                 <span class="logo-taskas"></span>Viskas Sportui
             </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#meniu"
@@ -77,22 +74,22 @@
                         <li class="nav-item dropdown">
                             <a class="@sportoVietuKlase dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Sporto vietos</a>
                             <ul class="dropdown-menu">
-                                <li><a class="dropdown-item" asp-controller="SportoVietos" asp-action="Perziura">Peržiūrėti sporto vietas</a></li>
-                                <li><a class="dropdown-item" asp-controller="SportoVietos" asp-action="Ivesti">Įvesti sporto vietą</a></li>
+                                <li><a class="dropdown-item" asp-controller="SportoVietu" asp-action="Perziura">Peržiūrėti sporto vietas</a></li>
+                                <li><a class="dropdown-item" asp-controller="SportoVietu" asp-action="Ivesti">Įvesti sporto vietą</a></li>
                             </ul>
                         </li>
                     }
                     else
                     {
                         <li class="nav-item">
-                            <a class="@sportoVietuKlase" asp-controller="SportoVietos" asp-action="Perziura">Sporto vietos</a>
+                            <a class="@sportoVietuKlase" asp-controller="SportoVietu" asp-action="Perziura">Sporto vietos</a>
                         </li>
                     }
                     <li class="nav-item">
-                        <a class="@marsrutoKlase" asp-controller="SportoVietos" asp-action="Marsrutas">Maršruto sudarymas</a>
+                        <a class="@marsrutoKlase" asp-controller="SportoVietu" asp-action="Marsrutas">Maršruto sudarymas</a>
                     </li>
                     <li class="nav-item">
-                        <a class="@sportoPrekiuKlase" asp-controller="SportoPrekes" asp-action="Perziura">Sporto prekės</a>
+                        <a class="@sportoPrekiuKlase" asp-controller="SportoPrekiu" asp-action="Perziura">Sporto prekės</a>
                     </li>
                     <!-- Sporto prekių ir kainų palyginimo posistemė (Povilas): meniu punktai pridedami čia -->
 
@@ -102,9 +99,9 @@
                         <li class="nav-item dropdown">
                             <a class="@treniruociuKlase" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Treniruočių planavimas</a>
                             <ul class="dropdown-menu">
-                                <li><a class="dropdown-item" asp-controller="Treniruotes" asp-action="IntensyvumoSkaiciavimas">Intensyvumo skaičiavimas</a></li>
-                                <li><a class="dropdown-item" asp-controller="TreniruociuProgramos" asp-action="Perziura">Treniruočių programos</a></li>
-                                <li><a class="dropdown-item" asp-controller="Treniruotes" asp-action="Sudaryti">Treniruotės sudarymas</a></li>
+                                <li><a class="dropdown-item" asp-controller="IntensyvumoSkaiciavimo" asp-action="IntensyvumoSkaiciavimas">Intensyvumo skaičiavimas</a></li>
+                                <li><a class="dropdown-item" asp-controller="ProgramuPerziuros" asp-action="Perziura">Treniruočių programos</a></li>
+                                <li><a class="dropdown-item" asp-controller="TreniruotesSudarymo" asp-action="Sudaryti">Treniruotės sudarymas</a></li>
                             </ul>
                         </li>
                     }
@@ -112,15 +109,15 @@
                     <li class="nav-item dropdown">
                         <a class="@sportoRenginiuKlase" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Sporto renginiai</a>
                         <ul class="dropdown-menu">
-                            <li><a class="dropdown-item" asp-controller="SportoRenginiai" asp-action="Perziura">Peržiūrėti renginius</a></li>
+                            <li><a class="dropdown-item" asp-controller="RenginiuPerziuros" asp-action="Perziura">Peržiūrėti renginius</a></li>
                             @if (role == "Registruotas")
                             {
-                                <li><a class="dropdown-item" asp-controller="SportoRenginiai" asp-action="Rekomendacijos">Rekomenduojami renginiai</a></li>
+                                <li><a class="dropdown-item" asp-controller="RenginiuRekomendavimo" asp-action="Rekomendacijos">Rekomenduojami renginiai</a></li>
                             }
                             @if (role == "Administratorius")
                             {
-                                <li><a class="dropdown-item" asp-controller="SportoRenginiai" asp-action="Valdymas">Valdyti renginius</a></li>
-                                <li><a class="dropdown-item" asp-controller="SportoRenginiai" asp-action="Ivesti">Įvesti renginį</a></li>
+                                <li><a class="dropdown-item" asp-controller="RenginiuValdymo" asp-action="Valdymas">Valdyti renginius</a></li>
+                                <li><a class="dropdown-item" asp-controller="RenginiuValdymo" asp-action="Ivesti">Įvesti renginį</a></li>
                             }
                         </ul>
                     </li>
@@ -131,10 +128,10 @@
                     @if (role == null)
                     {
                         <li class="nav-item">
-                            <a class="@registracijosKlase" asp-controller="Paskyros" asp-action="Registracija">Registruotis</a>
+                            <a class="@registracijosKlase" asp-controller="NaudotojuPaskyru" asp-action="Registracija">Registruotis</a>
                         </li>
                         <li class="nav-item">
-                            <a class="@prisijungimoKlase" asp-controller="Paskyros" asp-action="Prisijungimas">Prisijungti</a>
+                            <a class="@prisijungimoKlase" asp-controller="NaudotojuPaskyru" asp-action="Prisijungimas">Prisijungti</a>
                         </li>
                     }
                     else
@@ -150,7 +147,7 @@
                             }
                         </li>
                         <li class="nav-item">
-                            <form method="post" asp-controller="Paskyros" asp-action="Atsijungti">
+                            <form method="post" asp-controller="NaudotojuPaskyru" asp-action="Atsijungti">
                                 <button type="submit" class="btn btn-outline-secondary btn-sm">Atsijungti</button>
                             </form>
                         </li>

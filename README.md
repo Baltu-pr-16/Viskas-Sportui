@@ -4,7 +4,7 @@
 
 ## Paleidimas
 
-Reikalingi [.NET 10 SDK](https://dotnet.microsoft.com/download) ir [Git](https://git-scm.com/downloads).
+Reikalingi [.NET 10 SDK](https://dotnet.microsoft.com/download), [Git](https://git-scm.com/downloads) ir MySQL serveris (pvz. [XAMPP](https://www.apachefriends.org/)).
 
 Projekto atsisiuntimas:
 
@@ -13,7 +13,24 @@ git clone https://github.com/Baltu-pr-16/Viskas-Sportui.git
 cd Viskas-Sportui
 ```
 
-Programos paleidimas:
+### Duomenų bazė
+
+Paleidus MySQL (XAMPP valdymo skydelyje – „MySQL“ → „Start“), sukuriama duomenų bazė ir importuojami du skriptai iš aplanko `Duomenu_baze`:
+
+```
+mysql -u root -e "CREATE DATABASE viskas_sportui CHARACTER SET utf8mb4 COLLATE utf8mb4_lithuanian_ci"
+mysql -u root viskas_sportui < Duomenu_baze/script.ddl
+mysql -u root viskas_sportui < Duomenu_baze/pradiniai_duomenys.sql
+```
+
+Tą patį galima atlikti per phpMyAdmin: sukurti duomenų bazę `viskas_sportui` ir importuoti abu failus (pirmiausia `script.ddl`).
+
+- `script.ddl` – lentelės pagal galutinę duomenų bazės schemą;
+- `pradiniai_duomenys.sql` – kelių grafas, sporto vietos ir pradinės paskyros.
+
+Prisijungimo prie duomenų bazės nustatymai saugomi faile `ViskasSportui/appsettings.json` (numatyta: `localhost:3306`, naudotojas `root` be slaptažodžio).
+
+### Programa
 
 ```
 dotnet run --project ViskasSportui
@@ -23,7 +40,7 @@ Paleista programa pasiekiama naršyklėje adresu <http://localhost:5080>, o sust
 
 Projektą taip pat galima atidaryti per Visual Studio arba Rider (`ViskasSportui.sln`) ir paleisti mygtuku „Run“.
 
-## Demonstracinės paskyros
+## Pradinės paskyros
 
 | El. paštas | Slaptažodis | Rolė |
 |---|---|---|
@@ -32,12 +49,15 @@ Projektą taip pat galima atidaryti per Visual Studio arba Rider (`ViskasSportui
 
 ## Struktūra
 
+Struktūra atitinka sistemos architektūrą (MVC):
+
 ```
+Duomenu_baze/       duomenų bazės skriptai
 ViskasSportui/
-  Controllers/    valdikliai
-  Models/         sporto vietos esybė ir demonstraciniai duomenys
-  Views/          langai (Shared/_Layout.cshtml – bendras meniu)
-  wwwroot/css/    stilius
+  Controllers/      valdikliai
+  Models/           esybių klasės
+  Views/            langai, suskirstyti pagal posistemes
+  wwwroot/css/      stilius
 ```
 
 ---

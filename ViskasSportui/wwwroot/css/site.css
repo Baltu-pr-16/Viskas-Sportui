@@ -35,14 +35,6 @@ main h1 {
     border-bottom: 1px solid #e3e7e4;
 }
 
-.prototipo-juosta {
-    background-color: #f6f8f6;
-    color: #6b736d;
-    font-size: 0.8rem;
-    text-align: center;
-    padding: 3px 8px;
-}
-
 /* ---------- Viršutinis meniu ---------- */
 
 .navbar {
@@ -145,6 +137,7 @@ footer {
     height: auto;
     border: 1px solid #e3e7e4;
     font-size: 12px;
+    cursor: crosshair;
 }
 
 /* Šviesus kontūras aplink užrašus, kad jie būtų įskaitomi ant linijų */
@@ -152,12 +145,6 @@ footer {
     paint-order: stroke;
     stroke: #eef4ea;
     stroke-width: 4px;
-}
-
-.zemelapis .upe {
-    fill: none;
-    stroke: #b9dcf2;
-    stroke-width: 14;
 }
 
 .zemelapis .gatve {

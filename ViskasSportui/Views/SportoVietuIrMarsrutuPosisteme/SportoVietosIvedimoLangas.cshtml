@@ -1,0 +1,64 @@
+@* Sporto vietos įvedimo langas (3.4 pav.) *@
+@model SportoVieta
+@{
+    ViewData["Title"] = "Sporto vietos įvedimas";
+    string role = Context.Session.GetString("Role");
+    List<string> tipai = ViewBag.Tipai;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <h1 class="h3 mb-3">Įvesti sporto vietą</h1>
+
+        @if (role != "Administratorius")
+        {
+            <div class="alert alert-warning">Funkcija prieinama tik administratoriui.</div>
+        }
+        else
+        {
+            <partial name="_Pranesimai" />
+
+            <form method="post" asp-action="Ivesti" class="card card-body">
+                <div class="mb-3">
+                    <label asp-for="Pavadinimas" class="form-label">Pavadinimas *</label>
+                    <input asp-for="Pavadinimas" class="form-control" maxlength="150" />
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Tipas" class="form-label">Tipas *</label>
+                    <input asp-for="Tipas" class="form-control" maxlength="100" list="tipai" />
+                    <datalist id="tipai">
+                        @foreach (string tipas in tipai)
+                        {
+                            <option value="@tipas"></option>
+                        }
+                    </datalist>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Adresas" class="form-label">Adresas *</label>
+                    <input asp-for="Adresas" class="form-control" maxlength="255" />
+                </div>
+
+                <div class="row">
+                    <div class="col-sm-6 mb-3">
+                        <label asp-for="Platuma" class="form-label">Platuma *</label>
+                        <input asp-for="Platuma" type="number" step="any" class="form-control" />
+                    </div>
+                    <div class="col-sm-6 mb-3">
+                        <label asp-for="Ilguma" class="form-label">Ilguma *</label>
+                        <input asp-for="Ilguma" type="number" step="any" class="form-control" />
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Aprasymas" class="form-label">Aprašymas</label>
+                    <textarea asp-for="Aprasymas" class="form-control" rows="3"></textarea>
+                </div>
+
+                <p class="small text-muted">* – privalomas laukas</p>
+                <button type="submit" class="btn btn-success">Įvesti</button>
+            </form>
+        }
+    </div>
+</div>

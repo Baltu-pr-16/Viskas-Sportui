@@ -1,0 +1,255 @@
+@* Vietos parinkimo ir maršruto sudarymo langas (3.6 pav.) *@
+@using System.Globalization
+@using ViskasSportui.Controllers
+@model List<MarsrutoRezultatas>
+@{
+    ViewData["Title"] = "Vietos parinkimas ir maršruto sudarymas";
+    string pasirinktasTipas = ViewBag.Tipas;
+    string prioritetas = ViewBag.Prioritetas;
+    double? pradziosPlatuma = ViewBag.PradziosPlatuma;
+    double? pradziosIlguma = ViewBag.PradziosIlguma;
+    List<string> tipai = ViewBag.Tipai;
+    List<SportoVieta> vietos = ViewBag.Vietos;
+    List<KelioMazgas> mazgai = ViewBag.KelioMazgai;
+    List<KelioAtkarpa> atkarpos = ViewBag.KelioAtkarpos;
+    CultureInfo lietuviu = new CultureInfo("lt-LT");
+
+    // ---------- Žemėlapio mastelis ----------
+    // Žemėlapyje turi tilpti visi kelio mazgai ir sporto vietos
+    double minPlatuma = 90;
+    double maxPlatuma = -90;
+    double minIlguma = 180;
+    double maxIlguma = -180;
+    foreach (KelioMazgas mazgas in mazgai)
+    {
+        minPlatuma = Math.Min(minPlatuma, mazgas.Platuma);
+        maxPlatuma = Math.Max(maxPlatuma, mazgas.Platuma);
+        minIlguma = Math.Min(minIlguma, mazgas.Ilguma);
+        maxIlguma = Math.Max(maxIlguma, mazgas.Ilguma);
+    }
+    foreach (SportoVieta vieta in vietos)
+    {
+        minPlatuma = Math.Min(minPlatuma, vieta.Platuma);
+        maxPlatuma = Math.Max(maxPlatuma, vieta.Platuma);
+        minIlguma = Math.Min(minIlguma, vieta.Ilguma);
+        maxIlguma = Math.Max(maxIlguma, vieta.Ilguma);
+    }
+
+    // Kraštuose paliekama paraštė (jei duomenų nėra, rodomas Kauno centras).
+    // Dešinėje paraštė platesnė, nes sporto vietų pavadinimai rašomi į dešinę nuo taško.
+    if (minPlatuma > maxPlatuma)
+    {
+        minPlatuma = 54.89;
+        maxPlatuma = 54.90;
+        minIlguma = 23.88;
+        maxIlguma = 23.94;
+    }
+    double parastePlatumos = (maxPlatuma - minPlatuma) * 0.15 + 0.001;
+    double parasteIlgumos = (maxIlguma - minIlguma) * 0.05 + 0.001;
+    minPlatuma = minPlatuma - parastePlatumos;
+    maxPlatuma = maxPlatuma + parastePlatumos;
+    minIlguma = minIlguma - parasteIlgumos;
+    maxIlguma = maxIlguma + parasteIlgumos * 6;
+
+    // Vienas ilgumos laipsnis šioje platumoje trumpesnis už platumos laipsnį,
+    // todėl aukštis skaičiuojamas taip, kad žemėlapis nebūtų ištemptas
+    double plotis = 600;
+    double vidutinePlatuma = (minPlatuma + maxPlatuma) / 2;
+    double aukstis = plotis * (maxPlatuma - minPlatuma) / ((maxIlguma - minIlguma) * Math.Cos(vidutinePlatuma * Math.PI / 180));
+
+    // Koordinačių vertimas į žemėlapio taškus
+    string X(double ilguma)
+    {
+        double x = (ilguma - minIlguma) / (maxIlguma - minIlguma) * plotis;
+        return x.ToString("0.0", CultureInfo.InvariantCulture);
+    }
+    string Y(double platuma)
+    {
+        double y = (maxPlatuma - platuma) / (maxPlatuma - minPlatuma) * aukstis;
+        return y.ToString("0.0", CultureInfo.InvariantCulture);
+    }
+
+    // Kelio mazgai pagal id, kad atkarpos galus būtų lengva rasti
+    Dictionary<int, KelioMazgas> mazgaiPagalId = new Dictionary<int, KelioMazgas>();
+    foreach (KelioMazgas mazgas in mazgai)
+    {
+        mazgaiPagalId[mazgas.Id] = mazgas;
+    }
+
+    string pradziosMatomumas = "hidden";
+    string pradziosX = "0";
+    string pradziosY = "0";
+    if (pradziosPlatuma != null && pradziosIlguma != null)
+    {
+        pradziosMatomumas = "visible";
+        pradziosX = X(pradziosIlguma.Value);
+        pradziosY = Y(pradziosPlatuma.Value);
+    }
+}
+
+<h1 class="h3 mb-3">Vietos parinkimas ir maršruto sudarymas</h1>
+
+<div class="row g-4">
+    <!-- Pradžios taško ir kriterijų įvedimo forma -->
+    <div class="col-lg-4">
+        <form method="post" asp-action="Marsrutas" class="card card-body">
+            <p class="small text-muted">Pradžios tašką galima įvesti arba spustelėti žemėlapyje.</p>
+            <div class="row">
+                <div class="col-6 mb-3">
+                    <label for="pradziosPlatuma" class="form-label">Pradžios platuma</label>
+                    <input id="pradziosPlatuma" name="pradziosPlatuma" type="number" step="any" value="@pradziosPlatuma" class="form-control" />
+                </div>
+                <div class="col-6 mb-3">
+                    <label for="pradziosIlguma" class="form-label">Pradžios ilguma</label>
+                    <input id="pradziosIlguma" name="pradziosIlguma" type="number" step="any" value="@pradziosIlguma" class="form-control" />
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label for="tipas" class="form-label">Sporto vietos tipas</label>
+                <select id="tipas" name="tipas" class="form-select">
+                    <option value="">Visi tipai</option>
+                    @foreach (string tipas in tipai)
+                    {
+                        if (tipas == pasirinktasTipas)
+                        {
+                            <option value="@tipas" selected>@tipas</option>
+                        }
+                        else
+                        {
+                            <option value="@tipas">@tipas</option>
+                        }
+                    }
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label for="prioritetas" class="form-label">Prioritetas</label>
+                <select id="prioritetas" name="prioritetas" class="form-select">
+                    @if (prioritetas == "pavadinimas")
+                    {
+                        <option value="atstumas">Artimiausios pirmiau</option>
+                        <option value="pavadinimas" selected>Pagal pavadinimą</option>
+                    }
+                    else
+                    {
+                        <option value="atstumas" selected>Artimiausios pirmiau</option>
+                        <option value="pavadinimas">Pagal pavadinimą</option>
+                    }
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-success">Ieškoti ir sudaryti maršrutą</button>
+        </form>
+    </div>
+
+    <!-- Rezultatų sritis -->
+    <div class="col-lg-8">
+        <partial name="_Pranesimai" />
+
+        @if (Model.Count == 0 && ViewBag.Klaida == null)
+        {
+            <div class="card card-body text-muted mb-3">
+                Nurodykite pradžios tašką bei kriterijus ir pradėkite paiešką. Rezultatai bus pateikti čia.
+            </div>
+        }
+
+        @if (Model.Count > 0)
+        {
+            <!-- Parinktos sporto vietos ir maršrutai iki jų -->
+            <table class="table table-sm">
+                <thead>
+                    <tr><th>#</th><th>Sporto vieta</th><th>Tipas</th><th class="d-none d-md-table-cell">Adresas</th><th>Maršruto ilgis</th></tr>
+                </thead>
+                <tbody>
+                    @for (int i = 0; i < Model.Count; i = i + 1)
+                    {
+                        MarsrutoRezultatas rezultatas = Model[i];
+                        <tr>
+                            <td>@(i + 1)</td>
+                            <td>@rezultatas.Vieta.Pavadinimas</td>
+                            <td>@rezultatas.Vieta.Tipas</td>
+                            <td class="d-none d-md-table-cell">@rezultatas.Vieta.Adresas</td>
+                            <td>@rezultatas.Marsrutas.BendrasAtstumas.ToString("0.00", lietuviu) km</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+
+        <!-- Žemėlapis: kelių grafas, sporto vietos ir sudaryti maršrutai -->
+        <svg id="zemelapis" viewBox="0 0 @plotis.ToString(CultureInfo.InvariantCulture) @aukstis.ToString("0.0", CultureInfo.InvariantCulture)"
+             class="zemelapis" role="img" aria-label="Kelių grafo žemėlapis"
+             data-min-platuma="@minPlatuma.ToString(CultureInfo.InvariantCulture)" data-max-platuma="@maxPlatuma.ToString(CultureInfo.InvariantCulture)"
+             data-min-ilguma="@minIlguma.ToString(CultureInfo.InvariantCulture)" data-max-ilguma="@maxIlguma.ToString(CultureInfo.InvariantCulture)">
+            <rect width="100%" height="100%" fill="#eef4ea" />
+
+            <!-- Kelio atkarpos -->
+            @foreach (KelioAtkarpa atkarpa in atkarpos)
+            {
+                KelioMazgas pradzia = mazgaiPagalId[atkarpa.FkPradziosMazgas];
+                KelioMazgas pabaiga = mazgaiPagalId[atkarpa.FkPabaigosMazgas];
+                <line x1="@X(pradzia.Ilguma)" y1="@Y(pradzia.Platuma)" x2="@X(pabaiga.Ilguma)" y2="@Y(pabaiga.Platuma)" class="gatve" />
+            }
+
+            <!-- Sudaryti maršrutai -->
+            @foreach (MarsrutoRezultatas rezultatas in Model)
+            {
+                foreach (KelioAtkarpa atkarpa in rezultatas.KelioAtkarpos)
+                {
+                    KelioMazgas pradzia = mazgaiPagalId[atkarpa.FkPradziosMazgas];
+                    KelioMazgas pabaiga = mazgaiPagalId[atkarpa.FkPabaigosMazgas];
+                    <line x1="@X(pradzia.Ilguma)" y1="@Y(pradzia.Platuma)" x2="@X(pabaiga.Ilguma)" y2="@Y(pabaiga.Platuma)" class="marsrutas" />
+                }
+            }
+
+            <!-- Sporto vietos -->
+            @foreach (SportoVieta vieta in vietos)
+            {
+                <g>
+                    <circle cx="@X(vieta.Ilguma)" cy="@Y(vieta.Platuma)" r="7" fill="#198754" stroke="#fff" stroke-width="2" />
+                    <text x="@X(vieta.Ilguma)" y="@Y(vieta.Platuma)" dx="10" dy="4">@vieta.Pavadinimas</text>
+                </g>
+            }
+
+            <!-- Pradžios taškas -->
+            <circle id="pradziosTaskas" cx="@pradziosX" cy="@pradziosY" r="8" fill="#0d6efd" stroke="#fff" stroke-width="2" visibility="@pradziosMatomumas" />
+        </svg>
+
+        <p class="small text-muted mt-2">
+            <span class="zyma bg-primary"></span> pradžios taškas
+            <span class="zyma bg-success ms-3"></span> sporto vieta
+            <span class="zyma-linija ms-3"></span> maršrutas
+        </p>
+    </div>
+</div>
+
+<script>
+    // Spustelėjus žemėlapį, spustelėto taško koordinatės įrašomos į pradžios taško laukus
+    const zemelapis = document.getElementById("zemelapis");
+    zemelapis.addEventListener("click", function (ivykis) {
+        // Spustelėjimo vieta paverčiama žemėlapio (viewBox) koordinatėmis
+        const taskas = zemelapis.createSVGPoint();
+        taskas.x = ivykis.clientX;
+        taskas.y = ivykis.clientY;
+        const vieta = taskas.matrixTransform(zemelapis.getScreenCTM().inverse());
+
+        const minPlatuma = parseFloat(zemelapis.dataset.minPlatuma);
+        const maxPlatuma = parseFloat(zemelapis.dataset.maxPlatuma);
+        const minIlguma = parseFloat(zemelapis.dataset.minIlguma);
+        const maxIlguma = parseFloat(zemelapis.dataset.maxIlguma);
+        const plotis = zemelapis.viewBox.baseVal.width;
+        const aukstis = zemelapis.viewBox.baseVal.height;
+
+        const ilguma = minIlguma + vieta.x / plotis * (maxIlguma - minIlguma);
+        const platuma = maxPlatuma - vieta.y / aukstis * (maxPlatuma - minPlatuma);
+        document.getElementById("pradziosPlatuma").value = platuma.toFixed(5);
+        document.getElementById("pradziosIlguma").value = ilguma.toFixed(5);
+
+        // Pradžios taškas parodomas žemėlapyje
+        const pradzia = document.getElementById("pradziosTaskas");
+        pradzia.setAttribute("cx", vieta.x);
+        pradzia.setAttribute("cy", vieta.y);
+        pradzia.setAttribute("visibility", "visible");
+    });
+</script>
