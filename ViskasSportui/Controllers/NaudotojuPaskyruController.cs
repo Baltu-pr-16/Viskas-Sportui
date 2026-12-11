@@ -94,20 +94,14 @@ public class NaudotojuPaskyruController : Controller
 
         // Tikrinami prisijungimo duomenys pagal naudotojo paskyrą DB
         Naudotojas naudotojas = RastiPagalElPasta(elPastas);
-        bool slaptazodisTeisingas = false;
-        if (naudotojas != null && !string.IsNullOrEmpty(slaptazodis))
-        {
-            PasswordVerificationResult patikra = slaptazodziuMaisa.VerifyHashedPassword(naudotojas, naudotojas.Slaptazodis, slaptazodis);
-            slaptazodisTeisingas = patikra != PasswordVerificationResult.Failed;
-        }
-
-        if (!slaptazodisTeisingas)
+        if (!SlaptazodisTeisingas(naudotojas, slaptazodis))
         {
             ViewBag.Klaida = "Prisijungti nepavyko: neteisingas el. paštas arba slaptažodis.";
             return View("~/Views/SisteminiuFunkcijuPosisteme/PrisijungimoLangas.cshtml");
         }
 
-        // Naudotojas prijungiamas: jo duomenys įrašomi į sesiją ir pateikiamas pagrindinis langas
+        // Naudotojas prijungiamas: jo id ir rolė įrašomi į sesiją ir pateikiamas pagrindinis langas.
+        // Rolė įrašoma tekstu „Registruotas“ arba „Administratorius“ – ją tikrina valdikliai ir langai.
         HttpContext.Session.SetInt32("NaudotojoId", naudotojas.Id);
         HttpContext.Session.SetString("Role", naudotojas.Role.ToString());
         return RedirectToAction("Pagrindinis");
@@ -119,6 +113,28 @@ public class NaudotojuPaskyruController : Controller
     {
         HttpContext.Session.Clear();
         return RedirectToAction("Pagrindinis");
+    }
+
+    // Tikrina, ar įvestas slaptažodis atitinka DB saugomą maišą.
+    // Maišos atgal į slaptažodį paversti negalima, todėl PasswordHasher
+    // įvestą slaptažodį užkoduoja tuo pačiu būdu ir palygina rezultatus.
+    private bool SlaptazodisTeisingas(Naudotojas naudotojas, string slaptazodis)
+    {
+        if (naudotojas == null)
+        {
+            return false;
+        }
+        if (string.IsNullOrEmpty(slaptazodis))
+        {
+            return false;
+        }
+
+        PasswordVerificationResult patikra = slaptazodziuMaisa.VerifyHashedPassword(naudotojas, naudotojas.Slaptazodis, slaptazodis);
+        if (patikra == PasswordVerificationResult.Success)
+        {
+            return true;
+        }
+        return false;
     }
 
     // Suranda naudotoją pagal el. paštą. Jei tokio nėra, grąžina null.
