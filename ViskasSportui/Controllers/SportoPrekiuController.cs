@@ -6,7 +6,9 @@ namespace ViskasSportui.Controllers
     // „Sporto prekių valdiklis“ (4.1 pav.)
     public class SportoPrekiuController : Controller
     {
-        public IActionResult Perziura(string? kategorija, string? paieska)
+        // Sporto prekių sąrašo langas: sąrašas, filtravimas ir pasirinktos prekės informacija (3.8, 3.32 pav.).
+        // Jei id = 0, prekė dar nepasirinkta.
+        public IActionResult Perziura(string? kategorija, string? paieska, int id)
         {
             var prekes = DemoDuomenys.SportoPrekes.AsEnumerable();
 
@@ -28,25 +30,57 @@ namespace ViskasSportui.Controllers
             ViewBag.EsamaKategorija = kategorija;
             ViewBag.EsamaPaieska = paieska;
 
+            // Pasirinktos sporto prekės informacija, savybės ir pasiūlymai
+            if (id != 0)
+            {
+                RodytiPasirinktaPreke(id);
+            }
+
             return View("~/Views/SportoPrekiuIrKainuPalyginimoPosisteme/SportoPrekiuSarasoLangas.cshtml", prekes.ToList());
         }
 
-        // 2. Vienos konkrečios prekės išsamios informacijos peržiūra
-        public IActionResult PrekesInfo(int id)
+        // Suranda pasirinktą prekę ir jos savybes bei pasiūlymus.
+        // Jei prekė nerasta, pateikiamas klaidos pranešimas.
+        private void RodytiPasirinktaPreke(int id)
         {
-            var preke = DemoDuomenys.SportoPrekes.FirstOrDefault(p => p.Id == id);
-
-            if (preke == null)
+            SportoPreke pasirinkta = null;
+            foreach (SportoPreke preke in DemoDuomenys.SportoPrekes)
             {
-                return NotFound();
+                if (preke.Id == id)
+                {
+                    pasirinkta = preke;
+                }
             }
 
-            // Prijungiame susijusius pasiūlymus iš demo duomenų
-            ViewBag.Pasiulymai = DemoDuomenys.Pasiulymai;
-            ViewBag.Savybes = DemoDuomenys.Savybes;
+            if (pasirinkta == null)
+            {
+                ViewBag.Klaida = "Sporto prekės duomenų rasti nepavyko.";
+                return;
+            }
 
-            return View("~/Views/SportoPrekiuIrKainuPalyginimoPosisteme/PrekesInfo.cshtml", preke);
+            List<PrekesSavybe> savybes = new List<PrekesSavybe>();
+            foreach (PrekesSavybe savybe in DemoDuomenys.Savybes)
+            {
+                if (savybe.PrekeId == id)
+                {
+                    savybes.Add(savybe);
+                }
+            }
+
+            List<PrekesPasiulymas> pasiulymai = new List<PrekesPasiulymas>();
+            foreach (PrekesPasiulymas pasiulymas in DemoDuomenys.Pasiulymai)
+            {
+                if (pasiulymas.PrekeId == id)
+                {
+                    pasiulymai.Add(pasiulymas);
+                }
+            }
+
+            ViewBag.Pasirinkta = pasirinkta;
+            ViewBag.PasirinktosSavybes = savybes;
+            ViewBag.PasirinktosPasiulymai = pasiulymai;
         }
+
         public IActionResult Redaguoti(int id)
         {
             // Tikriname naudotojo rolę iš slapuko

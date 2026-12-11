@@ -3,6 +3,9 @@
 @{
     ViewData["Title"] = "Perziura";
     string role = Context.Session.GetString("Role");
+    SportoPreke pasirinkta = ViewBag.Pasirinkta;
+    List<PrekesSavybe> pasirinktosSavybes = ViewBag.PasirinktosSavybes;
+    List<PrekesPasiulymas> pasirinktosPasiulymai = ViewBag.PasirinktosPasiulymai;
 }
 
 <div class="d-flex justify-content-between align-items-center mb-3">
@@ -28,6 +31,69 @@
     </div>
 }
 
+<partial name="_Pranesimai" />
+
+@* Pasirinktos sporto prekės informacija ir pasiūlymai (3.8, 3.32 pav.) *@
+@if (pasirinkta != null)
+{
+    <div class="card card-body mb-4">
+        <div class="row g-4">
+            <div class="col-lg-5">
+                <h2 class="h5 card-title">@pasirinkta.Pavadinimas</h2>
+                <div><span class="badge bg-success mb-3">@pasirinkta.Kategorija</span></div>
+                <p class="mb-1"><strong>Gamintojas:</strong> @pasirinkta.Gamintojas</p>
+                <p class="mb-1"><strong>Modelis:</strong> @pasirinkta.Modelis</p>
+                <p class="mb-3"><strong>Aprašymas:</strong> @pasirinkta.Aprasymas</p>
+                @if (pasirinktosSavybes.Count > 0)
+                {
+                    <h3 class="h6">Savybės</h3>
+                    <ul class="mb-0">
+                        @foreach (PrekesSavybe savybe in pasirinktosSavybes)
+                        {
+                            <li>@savybe.Pavadinimas: @savybe.Reiksme @savybe.MatavimoVienetas</li>
+                        }
+                    </ul>
+                }
+            </div>
+            <div class="col-lg-7">
+                <h3 class="h6">Pasiūlymai</h3>
+                @if (pasirinktosPasiulymai.Count == 0)
+                {
+                    <p class="text-muted mb-0">Šiai prekei pasiūlymų dar nėra.</p>
+                }
+                else
+                {
+                    <table class="table table-sm mb-0">
+                        <thead>
+                            <tr><th>Kaina</th><th>Prieinamumas</th><th>Surinkimo data</th><th>Nuoroda</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (PrekesPasiulymas pasiulymas in pasirinktosPasiulymai)
+                            {
+                                <tr>
+                                    <td>@pasiulymas.Kaina.ToString("0.00") €</td>
+                                    <td>
+                                        @if (pasiulymas.Prieinama)
+                                        {
+                                            <span>Yra</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">Nėra</span>
+                                        }
+                                    </td>
+                                    <td>@pasiulymas.SurinkimoData.ToString("yyyy-MM-dd")</td>
+                                    <td><a href="@pasiulymas.Nuoroda" target="_blank" rel="noopener">Atidaryti</a></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+    </div>
+}
+
 @if (role == "Administratorius")
 {
     <p>
@@ -49,7 +115,14 @@
     <tbody>
         @foreach (var item in Model)
         {
-            <tr>
+            // Pasirinkta prekė sąraše pažymima žaliai
+            string eilutesKlase = "";
+            if (pasirinkta != null && item.Id == pasirinkta.Id)
+            {
+                eilutesKlase = "table-success";
+            }
+
+            <tr class="@eilutesKlase">
                 <td>@Html.DisplayFor(model => item.Pavadinimas)</td>
                 <td>@Html.DisplayFor(model => item.Gamintojas)</td>
                 <td>@Html.DisplayFor(model => item.Modelis)</td>
@@ -62,7 +135,7 @@
                     }
                     @if (role != "Administratorius")
                     {
-                        <a asp-action="PrekesInfo" asp-route-id="@item.Id">Prekės informacija</a> 
+                        <a asp-action="Perziura" asp-route-id="@item.Id">Prekės informacija</a> 
                     }
                     
                     @if (role != "Administratorius")

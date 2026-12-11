@@ -75,6 +75,7 @@ public static class DemoDuomenys
         new PrekesPasiulymas
         {
             Id = 1,
+            PrekeId = 1,
             Kaina = 89.99,
             Nuoroda = "https://www.sportland.lt/preke/spalding-tf-1000",
             SurinkimoData = new DateTime(2026, 3, 1),
@@ -83,6 +84,7 @@ public static class DemoDuomenys
         new PrekesPasiulymas
         {
             Id = 2,
+            PrekeId = 1,
             Kaina = 79.50,
             Nuoroda = "https://www.sportomeistras.lt/krepsinis/tf1000",
             SurinkimoData = new DateTime(2026, 3, 2),
@@ -91,6 +93,7 @@ public static class DemoDuomenys
         new PrekesPasiulymas
         {
             Id = 3,
+            PrekeId = 2,
             Kaina = 139.99,
             Nuoroda = "https://www.sportland.lt/preke/nike-pegasus-40",
             SurinkimoData = new DateTime(2026, 3, 3),
@@ -99,6 +102,7 @@ public static class DemoDuomenys
         new PrekesPasiulymas
         {
             Id = 4,
+            PrekeId = 2,
             Kaina = 119.00,
             Nuoroda = "https://www.decathlon.lt/pegasus-40-running",
             SurinkimoData = new DateTime(2026, 2, 25),
