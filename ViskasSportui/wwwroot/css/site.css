@@ -136,8 +136,17 @@ footer {
     width: 100%;
     height: auto;
     border: 1px solid #e3e7e4;
+    background-color: #eef4ea;
     font-size: 12px;
     cursor: crosshair;
+    touch-action: none; /* tempiant pirštu slenkamas žemėlapis, o ne puslapis */
+}
+
+/* Priartinus linijų ir kontūrų storis ekrane nesikeičia */
+.zemelapis line,
+.zemelapis circle,
+.zemelapis text {
+    vector-effect: non-scaling-stroke;
 }
 
 /* Šviesus kontūras aplink užrašus, kad jie būtų įskaitomi ant linijų */

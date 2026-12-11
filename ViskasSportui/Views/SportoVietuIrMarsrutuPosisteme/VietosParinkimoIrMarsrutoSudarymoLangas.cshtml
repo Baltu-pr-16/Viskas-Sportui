@@ -112,7 +112,10 @@
     <!-- Pradžios taško ir kriterijų įvedimo forma -->
     <div class="col-lg-4">
         <form method="post" asp-action="Marsrutas" class="card card-body">
-            <p class="small text-muted">Pradžios tašką galima įvesti arba spustelėti žemėlapyje.</p>
+            <p class="small text-muted">
+                Pradžios tašką galima įvesti arba spustelėti žemėlapyje.
+                Žemėlapį galima tempti pele, o artinti – pelės ratuku arba mygtukais.
+            </p>
             <div class="row">
                 <div class="col-6 mb-3">
                     <label for="pradziosPlatuma" class="form-label">Pradžios platuma</label>
@@ -200,12 +203,12 @@
 
         <!-- Žemėlapis: kelių grafas, sporto vietos ir sudaryti maršrutai.
              Žemėlapio ribos ir dydis įrašomi į data-* atributus, kad juos galėtų naudoti JavaScript. -->
+        <div class="position-relative">
         <svg id="zemelapis" viewBox="0 0 @plotis.ToString(CultureInfo.InvariantCulture) @aukstis.ToString("0.0", CultureInfo.InvariantCulture)"
              class="zemelapis" role="img" aria-label="Kelių grafo žemėlapis"
              data-plotis="@plotis.ToString(CultureInfo.InvariantCulture)" data-aukstis="@aukstis.ToString("0.0", CultureInfo.InvariantCulture)"
              data-min-platuma="@minPlatuma.ToString(CultureInfo.InvariantCulture)" data-max-platuma="@maxPlatuma.ToString(CultureInfo.InvariantCulture)"
              data-min-ilguma="@minIlguma.ToString(CultureInfo.InvariantCulture)" data-max-ilguma="@maxIlguma.ToString(CultureInfo.InvariantCulture)">
-            <rect width="100%" height="100%" fill="#eef4ea" />
 
             <!-- Kelio atkarpos -->
             @foreach (KelioAtkarpa atkarpa in atkarpos)
@@ -240,14 +243,22 @@
             @foreach (SportoVieta vieta in vietos)
             {
                 <g>
-                    <circle cx="@ZemelapioX(vieta.Ilguma)" cy="@ZemelapioY(vieta.Platuma)" r="7" fill="#198754" stroke="#fff" stroke-width="2" />
+                    <circle cx="@ZemelapioX(vieta.Ilguma)" cy="@ZemelapioY(vieta.Platuma)" r="7" data-r="7" fill="#198754" stroke="#fff" stroke-width="2" />
                     <text x="@ZemelapioX(vieta.Ilguma)" y="@ZemelapioY(vieta.Platuma)" dx="10" dy="4">@vieta.Pavadinimas</text>
                 </g>
             }
 
             <!-- Pradžios taškas -->
-            <circle id="pradziosTaskas" cx="@pradziosX" cy="@pradziosY" r="8" fill="#0d6efd" stroke="#fff" stroke-width="2" visibility="@pradziosMatomumas" />
+            <circle id="pradziosTaskas" cx="@pradziosX" cy="@pradziosY" r="8" data-r="8" fill="#0d6efd" stroke="#fff" stroke-width="2" visibility="@pradziosMatomumas" />
         </svg>
+
+            <!-- Žemėlapio artinimo mygtukai -->
+            <div class="btn-group-vertical position-absolute top-0 end-0 m-2">
+                <button type="button" id="priartinti" class="btn btn-light btn-sm border" title="Priartinti">+</button>
+                <button type="button" id="nutolinti" class="btn btn-light btn-sm border" title="Nutolinti">−</button>
+                <button type="button" id="visasZemelapis" class="btn btn-light btn-sm border" title="Visas žemėlapis">⤢</button>
+            </div>
+        </div>
 
         <p class="small text-muted mt-2">
             <span class="zyma bg-primary"></span> pradžios taškas
@@ -259,32 +270,148 @@
 </div>
 
 <script>
-    // Spustelėjus žemėlapį, spustelėto taško koordinatės įrašomos į pradžios taško laukus
+    // ---------- Žemėlapio artinimas, tempimas ir pradžios taško parinkimas ----------
+    // Žemėlapis artinamas keičiant, kurią SVG dalį rodyti (viewBox).
     const zemelapis = document.getElementById("zemelapis");
-    zemelapis.addEventListener("click", function (ivykis) {
-        // Kurioje žemėlapio vietoje spustelėta: dalis nuo kairiojo ir nuo viršutinio krašto (nuo 0 iki 1)
+
+    // Viso žemėlapio dydis ir kraštų koordinatės (įrašyti į svg žymos data-* atributus)
+    const plotis = parseFloat(zemelapis.dataset.plotis);
+    const aukstis = parseFloat(zemelapis.dataset.aukstis);
+    const minPlatuma = parseFloat(zemelapis.dataset.minPlatuma);
+    const maxPlatuma = parseFloat(zemelapis.dataset.maxPlatuma);
+    const minIlguma = parseFloat(zemelapis.dataset.minIlguma);
+    const maxIlguma = parseFloat(zemelapis.dataset.maxIlguma);
+
+    // Šiuo metu rodoma žemėlapio dalis: kairysis viršutinis kampas (x, y) ir dydis
+    let vaizdas = { x: 0, y: 0, plotis: plotis, aukstis: aukstis };
+
+    // Parodo dabartinį vaizdą
+    function RodytiVaizda() {
+        // Vaizdas negali būti didesnis už visą žemėlapį ir neišeina už jo kraštų
+        if (vaizdas.plotis > plotis) {
+            vaizdas.plotis = plotis;
+        }
+        vaizdas.aukstis = vaizdas.plotis * aukstis / plotis;
+        vaizdas.x = Math.min(Math.max(vaizdas.x, 0), plotis - vaizdas.plotis);
+        vaizdas.y = Math.min(Math.max(vaizdas.y, 0), aukstis - vaizdas.aukstis);
+        zemelapis.setAttribute("viewBox", vaizdas.x + " " + vaizdas.y + " " + vaizdas.plotis + " " + vaizdas.aukstis);
+
+        // Kiek kartų priartinta. Taškai ir užrašai sumažinami tiek pat,
+        // kad ekrane liktų tokio pat dydžio (linijų storis nesikeičia dėl CSS).
+        const mastelis = plotis / vaizdas.plotis;
+        zemelapis.style.fontSize = (12 / mastelis) + "px";
+        for (const taskas of zemelapis.querySelectorAll("circle")) {
+            taskas.setAttribute("r", taskas.dataset.r / mastelis);
+        }
+        for (const uzrasas of zemelapis.querySelectorAll("text")) {
+            uzrasas.setAttribute("dx", 10 / mastelis);
+            uzrasas.setAttribute("dy", 4 / mastelis);
+        }
+
+        // Vaizdas įsimenamas, kad po paieškos (puslapiui persikrovus) liktų toks pat
+        sessionStorage.setItem("zemelapioVaizdas", JSON.stringify(vaizdas));
+    }
+
+    // Priartina (daugiklis didesnis už 1) arba nutolina (mažesnis už 1).
+    // dalisX ir dalisY – taškas, kuris lieka vietoje (nuo 0 iki 1 nuo kairiojo ir viršutinio krašto).
+    function Artinti(daugiklis, dalisX, dalisY) {
+        // Taškas, kuris turi likti vietoje, žemėlapio koordinatėmis
+        const x = vaizdas.x + dalisX * vaizdas.plotis;
+        const y = vaizdas.y + dalisY * vaizdas.aukstis;
+
+        // Naujas dydis: nuo viso žemėlapio iki 12 kartų priartinto
+        let naujasPlotis = vaizdas.plotis / daugiklis;
+        naujasPlotis = Math.min(Math.max(naujasPlotis, plotis / 12), plotis);
+        const naujasAukstis = naujasPlotis * aukstis / plotis;
+
+        vaizdas = { x: x - dalisX * naujasPlotis, y: y - dalisY * naujasAukstis, plotis: naujasPlotis, aukstis: naujasAukstis };
+        RodytiVaizda();
+    }
+
+    // Spustelėto taško koordinatės įrašomos į pradžios taško laukus
+    function PasirinktiPradziosTaska(ivykis) {
+        // Spustelėta vieta žemėlapio (SVG) koordinatėmis
         const ribos = zemelapis.getBoundingClientRect();
-        const dalisX = (ivykis.clientX - ribos.left) / ribos.width;
-        const dalisY = (ivykis.clientY - ribos.top) / ribos.height;
+        const x = vaizdas.x + (ivykis.clientX - ribos.left) / ribos.width * vaizdas.plotis;
+        const y = vaizdas.y + (ivykis.clientY - ribos.top) / ribos.height * vaizdas.aukstis;
 
-        // Žemėlapio kraštų koordinatės
-        const minPlatuma = parseFloat(zemelapis.dataset.minPlatuma);
-        const maxPlatuma = parseFloat(zemelapis.dataset.maxPlatuma);
-        const minIlguma = parseFloat(zemelapis.dataset.minIlguma);
-        const maxIlguma = parseFloat(zemelapis.dataset.maxIlguma);
-
-        // Ta pati dalis pritaikoma koordinatėms (tos pačios formulės kaip ZemelapioX ir ZemelapioY, tik atvirkščiai)
-        const ilguma = minIlguma + dalisX * (maxIlguma - minIlguma);
-        const platuma = maxPlatuma - dalisY * (maxPlatuma - minPlatuma);
+        // Tos pačios formulės kaip ZemelapioX ir ZemelapioY, tik atvirkščiai
+        const ilguma = minIlguma + x / plotis * (maxIlguma - minIlguma);
+        const platuma = maxPlatuma - y / aukstis * (maxPlatuma - minPlatuma);
         document.getElementById("pradziosPlatuma").value = platuma.toFixed(5);
         document.getElementById("pradziosIlguma").value = ilguma.toFixed(5);
 
         // Pradžios taškas parodomas žemėlapyje spustelėtoje vietoje
-        const plotis = parseFloat(zemelapis.dataset.plotis);
-        const aukstis = parseFloat(zemelapis.dataset.aukstis);
         const pradzia = document.getElementById("pradziosTaskas");
-        pradzia.setAttribute("cx", dalisX * plotis);
-        pradzia.setAttribute("cy", dalisY * aukstis);
+        pradzia.setAttribute("cx", x);
+        pradzia.setAttribute("cy", y);
         pradzia.setAttribute("visibility", "visible");
+    }
+
+    // Pelės ratukas: artinama apie pelės žymeklį
+    zemelapis.addEventListener("wheel", function (ivykis) {
+        ivykis.preventDefault(); // kad kartu nesislinktų visas puslapis
+        const ribos = zemelapis.getBoundingClientRect();
+        const dalisX = (ivykis.clientX - ribos.left) / ribos.width;
+        const dalisY = (ivykis.clientY - ribos.top) / ribos.height;
+        if (ivykis.deltaY < 0) {
+            Artinti(1.25, dalisX, dalisY);
+        } else {
+            Artinti(1 / 1.25, dalisX, dalisY);
+        }
+    }, { passive: false });
+
+    // Tempimas pele. Jei pelė beveik nepajudėjo, tai laikoma spustelėjimu.
+    let tempimoPradzia = null;
+    let buvoTempta = false;
+
+    zemelapis.addEventListener("pointerdown", function (ivykis) {
+        tempimoPradzia = { pelesX: ivykis.clientX, pelesY: ivykis.clientY, vaizdoX: vaizdas.x, vaizdoY: vaizdas.y };
+        buvoTempta = false;
+        zemelapis.setPointerCapture(ivykis.pointerId);
     });
+
+    zemelapis.addEventListener("pointermove", function (ivykis) {
+        if (tempimoPradzia == null) {
+            return;
+        }
+        const poslinkisX = ivykis.clientX - tempimoPradzia.pelesX;
+        const poslinkisY = ivykis.clientY - tempimoPradzia.pelesY;
+        if (Math.abs(poslinkisX) + Math.abs(poslinkisY) > 4) {
+            buvoTempta = true;
+        }
+        if (buvoTempta) {
+            // Pelės poslinkis ekrane perskaičiuojamas į žemėlapio koordinates
+            const ribos = zemelapis.getBoundingClientRect();
+            vaizdas.x = tempimoPradzia.vaizdoX - poslinkisX / ribos.width * vaizdas.plotis;
+            vaizdas.y = tempimoPradzia.vaizdoY - poslinkisY / ribos.height * vaizdas.aukstis;
+            RodytiVaizda();
+        }
+    });
+
+    zemelapis.addEventListener("pointerup", function (ivykis) {
+        if (tempimoPradzia != null && !buvoTempta) {
+            PasirinktiPradziosTaska(ivykis);
+        }
+        tempimoPradzia = null;
+    });
+
+    // Mygtukai: artinama apie žemėlapio vidurį
+    document.getElementById("priartinti").addEventListener("click", function () {
+        Artinti(1.5, 0.5, 0.5);
+    });
+    document.getElementById("nutolinti").addEventListener("click", function () {
+        Artinti(1 / 1.5, 0.5, 0.5);
+    });
+    document.getElementById("visasZemelapis").addEventListener("click", function () {
+        vaizdas = { x: 0, y: 0, plotis: plotis, aukstis: aukstis };
+        RodytiVaizda();
+    });
+
+    // Atidarius langą atkuriamas paskutinis matytas vaizdas (jei toks yra)
+    const issaugotasVaizdas = sessionStorage.getItem("zemelapioVaizdas");
+    if (issaugotasVaizdas != null) {
+        vaizdas = JSON.parse(issaugotasVaizdas);
+    }
+    RodytiVaizda();
 </script>
