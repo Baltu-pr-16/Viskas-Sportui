@@ -1,4 +1,4 @@
-@* Pagrindinis langas. Perėjimai į kitus langus – viršutiniame meniu. *@
+@* Pagrindinis langas. Perėjimai į kitus langus – viršutiniame meniu, atsijungimas – šiame lange. *@
 @{
     ViewData["Title"] = "Pagrindinis langas";
     string role = Context.Session.GetString("Role");
@@ -23,6 +23,14 @@ else if (role == "Administratorius")
 else
 {
     <div class="alert alert-success">Prisijungta kaip <strong>registruotas naudotojas</strong>.</div>
+}
+
+@if (role != null)
+{
+    @* Atsijungimas pasirenkamas pagrindiniame lange (3.38 pav.) *@
+    <form method="post" asp-controller="NaudotojuPaskyru" asp-action="Atsijungti" class="mb-4">
+        <button type="submit" class="btn btn-outline-secondary">Atsijungti</button>
+    </form>
 }
 
 <p class="text-muted">Pasirinkite norimą funkciją viršutiniame meniu.</p>

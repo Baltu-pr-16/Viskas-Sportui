@@ -1,12 +1,12 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using ViskasSportui.Models;
 
 namespace ViskasSportui.Controllers;
 
 // „Sporto vietų valdiklis“ (analizės diagramos 3.26–3.30, architektūra 4.1 pav.).
 // Duomenys skaitomi ir rašomi į DB lentelę „sporto_vieta“.
+// Su kelių grafu ir maršrutais dirba „Maršrutų sudarymo valdiklis“, kurį šis valdiklis kviečia.
 public class SportoVietuController : Controller
 {
     private ViskasSportuiDb db;
@@ -68,7 +68,6 @@ public class SportoVietuController : Controller
     // Langas pats parodo, kad funkcija prieinama tik administratoriui.
     public IActionResult Ivesti()
     {
-        ViewBag.Tipai = Tipai(db.SportoVietos.ToList());
         return View("~/Views/SportoVietuIrMarsrutuPosisteme/SportoVietosIvedimoLangas.cshtml", new SportoVieta());
     }
 
@@ -101,7 +100,6 @@ public class SportoVietuController : Controller
             vieta = new SportoVieta();
         }
 
-        ViewBag.Tipai = Tipai(db.SportoVietos.ToList());
         return View("~/Views/SportoVietuIrMarsrutuPosisteme/SportoVietosIvedimoLangas.cshtml", vieta);
     }
 
@@ -113,7 +111,6 @@ public class SportoVietuController : Controller
         {
             ViewBag.Klaida = "Sporto vietos duomenų rasti nepavyko.";
         }
-        ViewBag.Tipai = Tipai(db.SportoVietos.ToList());
         return View("~/Views/SportoVietuIrMarsrutuPosisteme/SportoVietosRedagavimoForma.cshtml", vieta);
     }
 
@@ -131,7 +128,6 @@ public class SportoVietuController : Controller
         if (esama == null)
         {
             ViewBag.Klaida = "Sporto vietos duomenų rasti nepavyko.";
-            ViewBag.Tipai = Tipai(db.SportoVietos.ToList());
             return View("~/Views/SportoVietuIrMarsrutuPosisteme/SportoVietosRedagavimoForma.cshtml", vieta);
         }
 
@@ -153,7 +149,6 @@ public class SportoVietuController : Controller
             ViewBag.Sekme = "Sporto vieta sėkmingai paredaguota.";
         }
 
-        ViewBag.Tipai = Tipai(db.SportoVietos.ToList());
         return View("~/Views/SportoVietuIrMarsrutuPosisteme/SportoVietosRedagavimoForma.cshtml", vieta);
     }
 
@@ -169,33 +164,30 @@ public class SportoVietuController : Controller
     }
 
     // Šalinimas, kai šalinimo patvirtinimo lange paspaudžiamas „Patvirtinti“ (3.2 pav.).
-    // Rezultatas parodomas sporto vietų peržiūros lange: kviečiamas tas pats Perziura metodas
-    // be filtrų ir be pasirinktos vietos, o pranešimas perduodamas per ViewBag.
+    // Rezultatas parodomas tame pačiame šalinimo patvirtinimo lange (3.49 pav.).
+    // Langui perduodama null vieta, todėl jis rodo tik pranešimą, be šalinimo klausimo.
     [HttpPost]
     public IActionResult SalintiPatvirtinta(int id)
     {
-        // Šalinti gali tik administratorius
+        // Šalinti gali tik administratorius. Kitiems langas parodo, kad funkcija neprieinama.
         if (HttpContext.Session.GetString("Role") != "Administratorius")
         {
-            ViewBag.Klaida = "Funkcija prieinama tik administratoriui.";
-            return Perziura("", "", 0);
+            return View("~/Views/SportoVietuIrMarsrutuPosisteme/SportoVietosSalinimoPatvirtinimoLangas.cshtml", null);
         }
 
         SportoVieta vieta = db.SportoVietos.Find(id);
         if (vieta == null)
         {
             ViewBag.Klaida = "Sporto vietos pašalinti nepavyko.";
-            return Perziura("", "", 0);
+            return View("~/Views/SportoVietuIrMarsrutuPosisteme/SportoVietosSalinimoPatvirtinimoLangas.cshtml", null);
         }
 
         try
         {
-            // Į vietą vedantys maršrutai be jos neturi prasmės, todėl pašalinami kartu.
-            // Kitaip DB neleistų pašalinti vietos, nes lentelėje „marsrutas“ yra išorinis raktas į ją.
-            // Pirmiausia šalinamos maršrutų atkarpų eilutės, tada patys maršrutai.
-            // {id} EF perduoda kaip parametrą, todėl SQL injekcijos pavojaus nėra.
-            db.Database.ExecuteSql($"DELETE FROM marsruto_kelio_atkarpos WHERE fk_marsrutas IN (SELECT id FROM marsrutas WHERE fk_sporto_vieta = {id})");
-            db.Database.ExecuteSql($"DELETE FROM marsrutas WHERE fk_sporto_vieta = {id}");
+            // Į vietą vedančius maršrutus pašalina Maršrutų sudarymo valdiklis,
+            // nes tik jis dirba su maršrutais (3.30 pav.)
+            MarsrutuSudarymoController marsrutuSudarymas = new MarsrutuSudarymoController(db);
+            marsrutuSudarymas.SalintiVietosMarsrutus(vieta);
 
             db.SportoVietos.Remove(vieta);
             db.SaveChanges();
@@ -205,14 +197,17 @@ public class SportoVietuController : Controller
         {
             ViewBag.Klaida = "Sporto vietos pašalinti nepavyko.";
         }
-        return Perziura("", "", 0);
+        return View("~/Views/SportoVietuIrMarsrutuPosisteme/SportoVietosSalinimoPatvirtinimoLangas.cshtml", null);
     }
 
     // Vietos parinkimo ir maršruto sudarymo langas: pradžios taško ir kriterijų įvedimo forma (3.6 pav.)
     public IActionResult Marsrutas()
     {
         ViewBag.Prioritetas = "atstumas";
-        return MarsrutoLangas(new List<MarsrutoRezultatas>());
+
+        // Maršrutų sudarymo valdiklis (sukuriant nuskaitomas kelių grafas žemėlapiui)
+        MarsrutuSudarymoController marsrutuSudarymas = new MarsrutuSudarymoController(db);
+        return MarsrutoLangas(new List<MarsrutoRezultatas>(), marsrutuSudarymas);
     }
 
     // Vietos parinkimas ir maršruto sudarymas (3.6 pav., 3.30 pav.)
@@ -253,7 +248,7 @@ public class SportoVietuController : Controller
         if (klaida != null)
         {
             ViewBag.Klaida = klaida;
-            return MarsrutoLangas(rezultatai);
+            return MarsrutoLangas(rezultatai, marsrutuSudarymas);
         }
 
         // 5. Apskaičiuojami trumpiausi atstumai kelių grafe
@@ -282,7 +277,7 @@ public class SportoVietuController : Controller
         if (tinkamos.Count == 0)
         {
             ViewBag.Klaida = "Tinkamų sporto vietų nerasta.";
-            return MarsrutoLangas(rezultatai);
+            return MarsrutoLangas(rezultatai, marsrutuSudarymas);
         }
 
         // 7. Sporto vietos surikiuojamos pagal pasirinktą prioritetą
@@ -295,19 +290,20 @@ public class SportoVietuController : Controller
         }
 
         // 10. Pateikiamos parinktos sporto vietos ir maršrutai
-        return MarsrutoLangas(rezultatai);
+        return MarsrutoLangas(rezultatai, marsrutuSudarymas);
     }
 
     // ---------- Pagalbiniai metodai ----------
 
-    // Vietos parinkimo ir maršruto sudarymo langas su žemėlapio duomenimis
-    private IActionResult MarsrutoLangas(List<MarsrutoRezultatas> rezultatai)
+    // Vietos parinkimo ir maršruto sudarymo langas su žemėlapio duomenimis.
+    // Kelių grafą žemėlapiui pateikia Maršrutų sudarymo valdiklis (3.30 pav.).
+    private IActionResult MarsrutoLangas(List<MarsrutoRezultatas> rezultatai, MarsrutuSudarymoController marsrutuSudarymas)
     {
         List<SportoVieta> vietos = db.SportoVietos.ToList();
         ViewBag.Tipai = Tipai(vietos);
         ViewBag.Vietos = vietos;
-        ViewBag.KelioMazgai = db.KelioMazgai.ToList();
-        ViewBag.KelioAtkarpos = db.KelioAtkarpos.ToList();
+        ViewBag.KelioMazgai = marsrutuSudarymas.KelioMazgai();
+        ViewBag.KelioAtkarpos = marsrutuSudarymas.KelioAtkarpos();
         return View("~/Views/SportoVietuIrMarsrutuPosisteme/VietosParinkimoIrMarsrutoSudarymoLangas.cshtml", rezultatai);
     }
 
@@ -375,7 +371,7 @@ public class SportoVietuController : Controller
         return null;
     }
 
-    // Skirtingi sporto vietų tipai filtrui ir formoms
+    // Skirtingi sporto vietų tipai peržiūros ir maršruto langų filtrams
     private List<string> Tipai(List<SportoVieta> vietos)
     {
         List<string> tipai = new List<string>();

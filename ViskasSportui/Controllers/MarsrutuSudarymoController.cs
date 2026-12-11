@@ -17,6 +17,8 @@ namespace ViskasSportui.Controllers;
 //   1. ApskaiciuotiTrumpiausiusAtstumus – vieną kartą, nuo pradžios taško;
 //   2. AtstumasIkiVietos – kiekvienai sporto vietai, kad būtų galima atrinkti ir surikiuoti;
 //   3. SudarytiMarsruta – kiekvienai parinktai sporto vietai.
+// KelioMazgai ir KelioAtkarpos grąžina kelių grafą žemėlapiui nupiešti,
+// o SalintiVietosMarsrutus kviečiamas šalinant sporto vietą.
 [NonController]
 public class MarsrutuSudarymoController
 {
@@ -188,6 +190,29 @@ public class MarsrutuSudarymoController
         rezultatas.PradziosMazgas = pradziosMazgas;
         rezultatas.VietosMazgas = tikslas;
         return rezultatas;
+    }
+
+    // Kelio mazgai žemėlapiui nupiešti (nuskaityti sukuriant valdiklį)
+    public List<KelioMazgas> KelioMazgai()
+    {
+        return mazgai;
+    }
+
+    // Kelio atkarpos žemėlapiui nupiešti (nuskaitytos sukuriant valdiklį)
+    public List<KelioAtkarpa> KelioAtkarpos()
+    {
+        return atkarpos;
+    }
+
+    // Šalinant sporto vietą (3.2 pav.) pašalinami ir į ją vedantys maršrutai.
+    // Maršrutas be vietos neturi prasmės, be to DB neleistų pašalinti vietos,
+    // nes lentelėje „marsrutas“ yra išorinis raktas į ją (veda_i).
+    public void SalintiVietosMarsrutus(SportoVieta vieta)
+    {
+        // Pirmiausia šalinamos maršrutų atkarpų eilutės, tada patys maršrutai.
+        // {vieta.Id} EF perduoda kaip parametrą, todėl SQL injekcijos pavojaus nėra.
+        db.Database.ExecuteSql($"DELETE FROM marsruto_kelio_atkarpos WHERE fk_marsrutas IN (SELECT id FROM marsrutas WHERE fk_sporto_vieta = {vieta.Id})");
+        db.Database.ExecuteSql($"DELETE FROM marsrutas WHERE fk_sporto_vieta = {vieta.Id}");
     }
 
     // ---------- Pagalbiniai metodai ----------

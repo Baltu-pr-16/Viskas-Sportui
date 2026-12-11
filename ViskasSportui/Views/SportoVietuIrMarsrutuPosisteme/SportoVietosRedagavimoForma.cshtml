@@ -3,7 +3,6 @@
 @{
     ViewData["Title"] = "Sporto vietos redagavimas";
     string role = Context.Session.GetString("Role");
-    List<string> tipai = ViewBag.Tipai;
 }
 
 <div class="row justify-content-center">
@@ -28,13 +27,7 @@
 
                     <div class="mb-3">
                         <label asp-for="Tipas" class="form-label">Tipas *</label>
-                        <input asp-for="Tipas" class="form-control" maxlength="100" list="tipai" />
-                        <datalist id="tipai">
-                            @foreach (string tipas in tipai)
-                            {
-                                <option value="@tipas"></option>
-                            }
-                        </datalist>
+                        <input asp-for="Tipas" class="form-control" maxlength="100" />
                     </div>
 
                     <div class="mb-3">

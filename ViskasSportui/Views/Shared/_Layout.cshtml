@@ -123,7 +123,8 @@
                     </li>
                 </ul>
 
-                <!-- Sisteminės funkcijos: registracija, prisijungimas, atsijungimas -->
+                <!-- Sisteminės funkcijos: registracija ir prisijungimas.
+                     Atsijungimas – pagrindiniame lange (3.38 pav.) -->
                 <ul class="navbar-nav align-items-lg-center">
                     @if (role == null)
                     {
@@ -145,11 +146,6 @@
                             {
                                 <span class="navbar-text me-3">Registruotas naudotojas</span>
                             }
-                        </li>
-                        <li class="nav-item">
-                            <form method="post" asp-controller="NaudotojuPaskyru" asp-action="Atsijungti">
-                                <button type="submit" class="btn btn-outline-secondary btn-sm">Atsijungti</button>
-                            </form>
                         </li>
                     }
                 </ul>
