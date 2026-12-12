@@ -2,36 +2,50 @@
 @model List<SportoRenginys>
 @{
     ViewData["Title"] = "Sporto renginiai";
+    string role = Context.Session.GetString("Role");
+    Dictionary<int, string> sakuPavadinimai = ViewBag.SakuPavadinimai;
+    List<int> dominantys = ViewBag.Dominantys;
 }
 
 <h1 class="h3 mb-3">Artėjantys sporto renginiai</h1>
 
-@if (Model.Count == 0)
+@if (role == null)
 {
-    <p class="text-muted">Artėjančių renginių nėra.</p>
+    <div class="alert alert-warning">Funkcija prieinama tik registruotam naudotojui.</div>
 }
 else
 {
-    <table class="table table-hover align-middle">
-        <thead>
-            <tr>
-                <th>Renginys</th>
-                <th class="d-none d-sm-table-cell">Sporto šaka</th>
-                <th>Data</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (SportoRenginys renginys in Model)
-            {
+    if (Model.Count == 0)
+    {
+        <p class="text-muted">Artėjančių renginių nėra.</p>
+    }
+    else
+    {
+        <table class="table table-hover align-middle">
+            <thead>
                 <tr>
-                    <td>
-                        <a class="vietos-nuoroda" asp-action="Informacija" asp-route-id="@renginys.Id">@renginys.Pavadinimas</a>
-                        <div class="small text-muted">@renginys.Vieta</div>
-                    </td>
-                    <td class="d-none d-sm-table-cell">@renginys.SportoSaka</td>
-                    <td class="text-nowrap">@renginys.PradziosData.ToString("yyyy-MM-dd")</td>
+                    <th>Renginys</th>
+                    <th class="d-none d-sm-table-cell">Sporto šaka</th>
+                    <th>Data</th>
                 </tr>
-            }
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @foreach (SportoRenginys renginys in Model)
+                {
+                    <tr>
+                        <td>
+                            <a class="vietos-nuoroda" asp-action="Informacija" asp-route-id="@renginys.Id">@renginys.Pavadinimas</a>
+                            @if (dominantys.Contains(renginys.Id))
+                            {
+                                <span class="badge bg-success ms-1">Dominantis</span>
+                            }
+                            <div class="small text-muted">@renginys.Vieta</div>
+                        </td>
+                        <td class="d-none d-sm-table-cell">@sakuPavadinimai.GetValueOrDefault(renginys.FkSportoSaka)</td>
+                        <td class="text-nowrap">@renginys.Datos()</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
 }

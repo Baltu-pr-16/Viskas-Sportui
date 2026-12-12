@@ -9537,3 +9537,40 @@ INSERT INTO kelio_atkarpa(atstumas, id, fk_pradzios_mazgas, fk_pabaigos_mazgas) 
 (0.0171, 5207, 4304, 4285),
 (0.0114, 5208, 4304, 4294),
 (0.01, 5209, 4305, 4303);
+
+-- Sporto renginių posistemė.
+-- Sporto šakos bendros visai sistemai: jas naudoja ir prekės, ir treniruočių programos.
+INSERT INTO sporto_saka(pavadinimas, aprasymas, id) VALUES
+('Krepšinis', 'Komandinis sportas su kamuoliu ir krepšiu.', 1),
+('Futbolas', 'Komandinis sportas su kamuoliu ir vartais.', 2),
+('Bėgimas', 'Bėgimas stadione, parkuose ir miesto gatvėmis.', 3),
+('Tenisas', 'Raketės sportas vienetų ir dvejetų kategorijose.', 4),
+('Plaukimas', 'Plaukimas baseine ir atvirame vandenyje.', 5),
+('Fitnesas ir Gym', 'Jėgos ir ištvermės treniruotės sporto salėje.', 6),
+('Dviračių sportas', 'Plento, kalnų ir pramoginis dviračių sportas.', 7);
+
+INSERT INTO sporto_renginys(pavadinimas, aprasymas, pradzios_data, pabaigos_data, vieta, id, fk_sporto_saka) VALUES
+('Žalgiris – Rytas', 'LKL reguliariojo sezono rungtynės.', '2026-12-20', '2026-12-20', 'Žalgirio arena, Kaunas', 1, 1),
+('Kauno kalėdinis bėgimas', '5 ir 10 km bėgimo trasos visiems norintiems.', '2026-12-26', '2026-12-26', 'Santakos parkas, Kaunas', 2, 3),
+('Naujametinis bėgimas', 'Paskutinis metų bėgimas senamiesčio gatvėmis, 5 km trasa.', '2026-12-31', '2026-12-31', 'Katedros aikštė, Vilnius', 3, 3),
+('Žalgiris – Real Madrid', 'Eurolygos reguliariojo sezono rungtynės.', '2027-01-08', '2027-01-08', 'Žalgirio arena, Kaunas', 4, 1),
+('Žiemos teniso turnyras', 'Mėgėjų teniso turnyras vienetų ir dvejetų kategorijose.', '2027-01-15', '2027-01-18', 'SEB arena, Vilnius', 5, 4),
+('Lietuvos plaukimo čempionatas', 'Trijų dienų čempionatas 50 m baseine.', '2027-02-12', '2027-02-14', 'Girstučio baseinas, Kaunas', 6, 5),
+('FK Kauno Žalgiris – FK Žalgiris', 'A lygos sezono atidarymo rungtynės.', '2027-03-07', '2027-03-07', 'S. Dariaus ir S. Girėno stadionas, Kaunas', 7, 2),
+('Fitneso festivalis', 'Atviros grupinės treniruotės ir jėgos varžybos.', '2027-04-17', '2027-04-17', 'Kauno sporto halė, Kaunas', 8, 6),
+('Kauno marių dviračių žygis', 'Pramoginis 40 km žygis aplink Kauno marias.', '2027-05-16', '2027-05-16', 'Kauno marių regioninis parkas, Kaunas', 9, 7),
+('Kauno maratonas', 'Maratono, pusmaratonio ir 10 km distancijos.', '2027-06-06', '2027-06-06', 'Rotušės aikštė, Kaunas', 10, 3),
+('Rudens krepšinio taurė', 'Jaunimo krepšinio turnyras.', '2026-10-10', '2026-10-12', 'Žalgirio arena, Kaunas', 11, 1),
+('Kauno rudens bėgimas', '10 km bėgimas Ąžuolyno parko takais.', '2026-11-08', '2026-11-08', 'Ąžuolyno parkas, Kaunas', 12, 3);
+
+-- Registruoto naudotojo (id 2) mėgstamos sporto šakos, dominantys ir peržiūrėti renginiai rekomendacijoms
+INSERT INTO naudotojo_megstamos_sporto_sakos(fk_sporto_saka, fk_naudotojas) VALUES
+(1, 2),
+(3, 2);
+
+INSERT INTO naudotojo_megstami_renginiai(fk_sporto_renginys, fk_naudotojas) VALUES
+(1, 2);
+
+INSERT INTO naudotojo_perziureti_renginiai(fk_sporto_renginys, fk_naudotojas) VALUES
+(1, 2),
+(7, 2);

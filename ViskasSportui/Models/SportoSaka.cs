@@ -3,7 +3,6 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace ViskasSportui.Models;
 
-// Lentelė sporto_saka. Jei šią klasę jau turi kolega (Pijus) – ištrink šį failą ir naudok jo.
 [Table("sporto_saka")]
 public class SportoSaka
 {
@@ -12,8 +11,7 @@ public class SportoSaka
     public int Id { get; set; }
 
     [Column("pavadinimas")]
-    public string Pavadinimas { get; set; } = "";
 
+    // Aprašymas nebūtinas (NULL)
     [Column("aprasymas")]
-    public string? Aprasymas { get; set; }
 }
