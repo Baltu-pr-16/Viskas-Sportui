@@ -1,10 +1,14 @@
+@model ViskasSportui.Models.TreniruociuPrograma
 @{ ViewData["Title"] = "Programos informacija"; }
-<h2>Bėgimo pradžiamokslis</h2>
+<h2>@Model.Pavadinimas</h2>
 <dl class="row">
-    <dt class="col-sm-3">Aprašymas</dt><dd class="col-sm-9">Programos aprašymas</dd>
-    <dt class="col-sm-3">Tikslas</dt><dd class="col-sm-9">Ištvermė</dd>
-    <dt class="col-sm-3">Sunkumo lygis</dt><dd class="col-sm-9">Pradedantysis</dd>
-    <dt class="col-sm-3">Trukmė savaitėmis</dt><dd class="col-sm-9">8</dd>
-    <dt class="col-sm-3">Treniruočių per savaitę</dt><dd class="col-sm-9">3</dd>
+    <dt class="col-sm-3">Sporto šaka</dt><dd class="col-sm-9">@Model.SportoSaka?.Pavadinimas</dd>
+    <dt class="col-sm-3">Aprašymas</dt><dd class="col-sm-9">@Model.Aprasymas</dd>
+    <dt class="col-sm-3">Pratimai</dt><dd class="col-sm-9">@Model.Pratimai</dd>
+    <dt class="col-sm-3">Tikslas</dt><dd class="col-sm-9">@Model.Tikslas</dd>
+    <dt class="col-sm-3">Sunkumo lygis</dt><dd class="col-sm-9">@Model.SunkumoLygis</dd>
+    <dt class="col-sm-3">Trukmė savaitėmis</dt><dd class="col-sm-9">@Model.TrukmeSavaitemis</dd>
+    <dt class="col-sm-3">Treniruočių per savaitę</dt><dd class="col-sm-9">@Model.TreniruociuSkaiciusPerSavaite</dd>
 </dl>
-<a class="btn btn-outline-secondary" asp-action="Perziura">Atgal į sąrašą</a>
+<a class="btn btn-primary" asp-controller="TreniruotesSudarymo" asp-action="Sudaryti" asp-route-programaId="@Model.Id">Sudaryti treniruotę pagal programą</a>
+<a class="btn btn-outline-secondary" asp-action="Sarasas">Atgal į sąrašą</a>

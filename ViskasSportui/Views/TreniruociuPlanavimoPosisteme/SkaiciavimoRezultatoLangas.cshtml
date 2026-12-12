@@ -1,5 +1,13 @@
+@model ViskasSportui.Models.IntensyvumoRezultatas
 @{ ViewData["Title"] = "Skaičiavimo rezultatas"; }
 <h2>Skaičiavimo rezultatas</h2>
-<p>Treniruotės intensyvumas: <strong>Vidutinis</strong></p>
+@if (Model.IsCsv) { <div class="alert alert-info">Duomenys sėkmingai įkelti iš CSV failo.</div> }
+<dl class="row">
+    <dt class="col-sm-4">Trukmė</dt><dd class="col-sm-8">@Model.Trukme min.</dd>
+    <dt class="col-sm-4">Pulsas</dt><dd class="col-sm-8">@Model.Pulsas dūž./min.</dd>
+    <dt class="col-sm-4">Apkrova</dt><dd class="col-sm-8">@Model.Apkrova / 10</dd>
+    <dt class="col-sm-4">Krūvis (trukmė × apkrova)</dt><dd class="col-sm-8">@Model.Kruvis</dd>
+</dl>
+<p>Treniruotės intensyvumas: <strong>@Model.Lygis</strong></p>
 <a class="btn btn-outline-secondary" asp-action="IntensyvumoSkaiciavimas">Skaičiuoti iš naujo</a>
 <a class="btn btn-primary" asp-controller="NaudotojuPaskyru" asp-action="Pagrindinis">Į pagrindinį langą</a>

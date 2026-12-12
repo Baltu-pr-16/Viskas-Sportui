@@ -1,12 +1,19 @@
-@{ ViewData["Title"] = "Programos redagavimas"; }
+@model ViskasSportui.Models.TreniruociuPrograma
+@{
+    ViewData["Title"] = "Programos redagavimas";
+    var sakos = (List<ViskasSportui.Models.SportoSaka>)ViewBag.Sakos;
+    var lygiai = (IEnumerable<string>)ViewBag.SunkumoLygiai;
+}
 <h2>Programos redagavimas</h2>
-<form>
-    <div class="mb-3"><label class="form-label">Pavadinimas</label><input class="form-control" value="Bėgimo pradžiamokslis" /></div>
-    <div class="mb-3"><label class="form-label">Aprašymas</label><textarea class="form-control"></textarea></div>
-    <div class="mb-3"><label class="form-label">Tikslas</label><input class="form-control" /></div>
-    <div class="mb-3"><label class="form-label">Sunkumo lygis</label><input class="form-control" /></div>
-    <div class="mb-3"><label class="form-label">Trukmė savaitėmis</label><input type="number" class="form-control" /></div>
-    <div class="mb-3"><label class="form-label">Treniruočių skaičius per savaitę</label><input type="number" class="form-control" /></div>
-    <a class="btn btn-primary" asp-action="RedagavimoPatvirtinimas">Išsaugoti</a>
-    <a class="btn btn-outline-secondary" asp-controller="ProgramuPerziuros" asp-action="Perziura">Atšaukti</a>
+<form method="post" asp-controller="ProgramosRedagavimo" asp-action="Redaguoti" asp-route-id="@Model.Id">
+    <div class="mb-3"><label class="form-label" asp-for="Pavadinimas">Pavadinimas</label><input class="form-control" asp-for="Pavadinimas" /><span class="text-danger" asp-validation-for="Pavadinimas"></span></div>
+    <div class="mb-3"><label class="form-label" asp-for="FkSportoSaka">Sporto šaka</label><select class="form-select" asp-for="FkSportoSaka" asp-items="@(new SelectList(sakos, "Id", "Pavadinimas"))"></select><span class="text-danger" asp-validation-for="FkSportoSaka"></span></div>
+    <div class="mb-3"><label class="form-label" asp-for="Aprasymas">Aprašymas</label><textarea class="form-control" asp-for="Aprasymas"></textarea></div>
+    <div class="mb-3"><label class="form-label" asp-for="Pratimai">Pratimai</label><textarea class="form-control" asp-for="Pratimai"></textarea><span class="text-danger" asp-validation-for="Pratimai"></span></div>
+    <div class="mb-3"><label class="form-label" asp-for="Tikslas">Tikslas</label><input class="form-control" asp-for="Tikslas" /><span class="text-danger" asp-validation-for="Tikslas"></span></div>
+    <div class="mb-3"><label class="form-label" asp-for="SunkumoLygis">Sunkumo lygis</label><select class="form-select" asp-for="SunkumoLygis" asp-items="@(new SelectList(lygiai))"></select><span class="text-danger" asp-validation-for="SunkumoLygis"></span></div>
+    <div class="mb-3"><label class="form-label" asp-for="TrukmeSavaitemis">Trukmė savaitėmis</label><input type="number" class="form-control" asp-for="TrukmeSavaitemis" /><span class="text-danger" asp-validation-for="TrukmeSavaitemis"></span></div>
+    <div class="mb-3"><label class="form-label" asp-for="TreniruociuSkaiciusPerSavaite">Treniruočių skaičius per savaitę</label><input type="number" class="form-control" asp-for="TreniruociuSkaiciusPerSavaite" /><span class="text-danger" asp-validation-for="TreniruociuSkaiciusPerSavaite"></span></div>
+    <button type="submit" class="btn btn-primary">Išsaugoti</button>
+    <a class="btn btn-outline-secondary" asp-controller="ProgramuPerziuros" asp-action="Sarasas">Atšaukti</a>
 </form>

@@ -2,20 +2,14 @@
 -- Sporto prekių ir kainų palyginimo posistemės pradiniai duomenys. Lentelių struktūra nekeičiama (DB schema).
 SET NAMES utf8mb4;
 
--- Sporto šakas tvarko kita posistemė: jei šaka su tokiu id jau yra, ji nekeičiama
-INSERT IGNORE INTO sporto_saka (id, pavadinimas, aprasymas) VALUES
-	(1, 'Krepšinis', 'Krepšinio sporto šaka.'),
-	(2, 'Bėgimas', 'Bėgimo sporto šaka.'),
-	(3, 'Futbolas', 'Futbolo sporto šaka.'),
-	(4, 'Fitnesas ir Gym', 'Fitneso ir treniruoklių sporto šaka.');
-
+-- Sporto šakos (sporto_saka) įterpiamos pradiniai_duomenys.sql: 1 Krepšinis, 2 Futbolas, 3 Bėgimas, 6 Fitnesas ir Gym
 INSERT INTO sporto_preke
 	(id, pavadinimas, gamintojas, modelis, aprasymas, kategorija, fk_sporto_saka)
 VALUES
 	(1, 'Krepšinio kamuolys', 'Spalding', 'TF-1000', 'Aukščiausios kokybės kompozitinės odos kamuolys, skirtas varžyboms patalpose.', 'Kamuoliai', 1),
-	(2, 'Bėgimo bateliai', 'Nike', 'Pegasus 42', 'Universalūs bėgimo bateliai su ReactX puta ir Air Zoom amortizacija kasdienėms treniruotėms.', 'Avalynė', 2),
-	(3, 'Futbolo kamuolys', 'Adidas', 'Tiro Pro', 'FIFA Quality Pro sertifikuotas besiūlis varžybų ir treniruočių kamuolys.', 'Kamuoliai', 3),
-	(4, 'Širdies ritmo diržas', 'Polar', 'H10', 'Tikslus krūtinės širdies ritmo jutiklis su Bluetooth ir ANT+ ryšiu sportui.', 'Pulsometrai', 4)
+	(2, 'Bėgimo bateliai', 'Nike', 'Pegasus 42', 'Universalūs bėgimo bateliai su ReactX puta ir Air Zoom amortizacija kasdienėms treniruotėms.', 'Avalynė', 3),
+	(3, 'Futbolo kamuolys', 'Adidas', 'Tiro Pro', 'FIFA Quality Pro sertifikuotas besiūlis varžybų ir treniruočių kamuolys.', 'Kamuoliai', 2),
+	(4, 'Širdies ritmo diržas', 'Polar', 'H10', 'Tikslus krūtinės širdies ritmo jutiklis su Bluetooth ir ANT+ ryšiu sportui.', 'Pulsometrai', 6)
 ON DUPLICATE KEY UPDATE
 	pavadinimas = VALUES(pavadinimas),
 	gamintojas = VALUES(gamintojas),

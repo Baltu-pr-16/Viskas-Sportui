@@ -1,9 +1,16 @@
+@model ViskasSportui.Models.IntensyvumoDuomenys
 @{ ViewData["Title"] = "Intensyvumo skaičiavimas"; }
 <h2>Sporto intensyvumo skaičiavimas</h2>
-<form>
-    <div class="mb-3"><label class="form-label">Trukmė (min.)</label><input type="number" class="form-control" /></div>
-    <div class="mb-3"><label class="form-label">Pulsas</label><input type="number" class="form-control" /></div>
-    <div class="mb-3"><label class="form-label">Apkrova</label><input class="form-control" /></div>
-    <a class="btn btn-primary" asp-action="SkaiciavimoRezultatas">Skaičiuoti</a>
+<div asp-validation-summary="All" class="text-danger"></div>
+<form method="post" enctype="multipart/form-data" asp-controller="IntensyvumoSkaiciavimo" asp-action="IntensyvumoSkaiciavimas">
+    <div class="mb-3"><label class="form-label" asp-for="Trukme">Trukmė (min.)</label><input type="number" class="form-control" asp-for="Trukme" /></div>
+    <div class="mb-3"><label class="form-label" asp-for="Pulsas">Pulsas (dūž./min.)</label><input type="number" class="form-control" asp-for="Pulsas" /></div>
+    <div class="mb-3"><label class="form-label" asp-for="Apkrova">Apkrova (1–10)</label><input type="number" class="form-control" asp-for="Apkrova" /></div>
+    <div class="mb-3">
+        <label class="form-label">Arba įkelkite duomenis iš CSV failo (trukmė;pulsas;apkrova)</label>
+        <input type="file" name="csvFailas" class="form-control" accept=".csv,text/csv" />
+        <div class="form-text">Jei pasirinksite failą, jo duomenys pakeis įvestus laukus.</div>
+    </div>
+    <button type="submit" class="btn btn-primary">Skaičiuoti</button>
     <a class="btn btn-outline-secondary" asp-controller="NaudotojuPaskyru" asp-action="Pagrindinis">Atšaukti</a>
 </form>

@@ -1,3 +1,4 @@
+@model ViskasSportui.Models.TreniruociuPrograma
 @{ ViewData["Title"] = "Redagavimas sėkmingas"; }
-<div class="alert alert-success">Programa sėkmingai atnaujinta.</div>
-<a class="btn btn-primary" asp-controller="ProgramuPerziuros" asp-action="Perziura">Grįžti į programų sąrašą</a>
+<div class="alert alert-success">Programa „@Model.Pavadinimas“ sėkmingai atnaujinta.</div>
+<a class="btn btn-primary" asp-controller="ProgramuPerziuros" asp-action="Sarasas">Grįžti į programų sąrašą</a>

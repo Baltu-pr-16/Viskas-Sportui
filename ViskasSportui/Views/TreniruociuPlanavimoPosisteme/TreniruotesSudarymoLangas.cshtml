@@ -1,10 +1,19 @@
-@{ ViewData["Title"] = "Treniruotės sudarymas"; }
+@model ViskasSportui.Models.TreniruotesFormosModelis
+@{
+    ViewData["Title"] = "Treniruotės sudarymas";
+    var programos = (List<ViskasSportui.Models.TreniruociuPrograma>)ViewBag.Programos;
+    var lygiai = (IEnumerable<string>)ViewBag.IntensyvumoLygiai;
+}
 <h2>Treniruotės sudarymas</h2>
-<form>
-    <div class="mb-3"><label class="form-label">Programa</label><select class="form-select"><option>Bėgimo pradžiamokslis</option><option>Jėgos pagrindai</option></select></div>
-    <div class="mb-3"><label class="form-label">Tikslas</label><input class="form-control" /></div>
-    <div class="mb-3"><label class="form-label">Trukmė (min.)</label><input type="number" class="form-control" /></div>
-    <div class="mb-3"><label class="form-label">Intensyvumas</label><input class="form-control" /></div>
-    <a class="btn btn-primary" asp-action="TreniruotesPlanas">Sudaryti treniruotę</a>
+<form method="post" asp-controller="TreniruotesSudarymo" asp-action="Sudaryti">
+    <div class="mb-3"><label class="form-label" asp-for="ProgramaId">Programa</label>
+        <select class="form-select" asp-for="ProgramaId" asp-items="@(new SelectList(programos, "Id", "Pavadinimas"))"><option value="">Pasirinkite programą</option></select>
+        <span class="text-danger" asp-validation-for="ProgramaId"></span></div>
+    <div class="mb-3"><label class="form-label" asp-for="Tikslas">Tikslas</label><input class="form-control" asp-for="Tikslas" placeholder="Jei tuščia – programos tikslas" /><span class="text-danger" asp-validation-for="Tikslas"></span></div>
+    <div class="mb-3"><label class="form-label" asp-for="TrukmeMinutemis">Trukmė (min.)</label><input type="number" class="form-control" asp-for="TrukmeMinutemis" /><span class="text-danger" asp-validation-for="TrukmeMinutemis"></span></div>
+    <div class="mb-3"><label class="form-label" asp-for="Intensyvumas">Intensyvumas</label>
+        <select class="form-select" asp-for="Intensyvumas" asp-items="@(new SelectList(lygiai))"><option value="">Pasirinkite intensyvumą</option></select>
+        <span class="text-danger" asp-validation-for="Intensyvumas"></span></div>
+    <button type="submit" class="btn btn-primary">Sudaryti treniruotę</button>
     <a class="btn btn-outline-secondary" asp-controller="NaudotojuPaskyru" asp-action="Pagrindinis">Atšaukti</a>
 </form>

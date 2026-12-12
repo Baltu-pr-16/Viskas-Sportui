@@ -120,7 +120,7 @@ CREATE TABLE sporto_renginys
 	pradzios_data date NOT NULL,
 	pabaigos_data date NOT NULL,
 	vieta varchar (255) NOT NULL,
-	id integer NOT NULL,
+	id integer NOT NULL AUTO_INCREMENT,
 	fk_sporto_saka integer NOT NULL,
 	PRIMARY KEY(id),
 	CONSTRAINT priklauso_renginys FOREIGN KEY(fk_sporto_saka) REFERENCES sporto_saka (id)
@@ -135,7 +135,7 @@ CREATE TABLE treniruociu_programa
 	sunkumo_lygis varchar (50) NOT NULL,
 	trukme_savaitemis integer NOT NULL,
 	treniruociu_skaicius_per_savaite integer NOT NULL,
-	id integer NOT NULL,
+	id integer NOT NULL AUTO_INCREMENT,
 	fk_sporto_saka integer NOT NULL,
 	PRIMARY KEY(id),
 	CONSTRAINT priklauso_programa FOREIGN KEY(fk_sporto_saka) REFERENCES sporto_saka (id)
@@ -210,7 +210,7 @@ CREATE TABLE treniruote
 	aprasymas text NULL,
 	intensyvumas varchar (50) NOT NULL,
 	sudarymo_data date NOT NULL,
-	id integer NOT NULL,
+	id integer NOT NULL AUTO_INCREMENT,
 	fk_naudotojas integer NOT NULL,
 	fk_treniruociu_programa integer NULL,
 	PRIMARY KEY(id),

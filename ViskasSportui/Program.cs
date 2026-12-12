@@ -1,5 +1,4 @@
 using System.Globalization;
-using Microsoft.EntityFrameworkCore;
 using ViskasSportui.Models;
 using ViskasSportui.Services;
 
@@ -22,10 +21,9 @@ builder.Services.AddHttpClient("ParduotuviuPuslapiai", client =>
 
 builder.Services.AddScoped<InternetinesParduotuvesSistemosSasaja>();
 
-var connectionString = builder.Configuration.GetConnectionString("ViskasSportui")
-    ?? throw new InvalidOperationException("Nerasta ViskasSportui duomenų bazės prisijungimo eilutė.");
-builder.Services.AddDbContext<ViskasSportuiDb>(options =>
-    options.UseMySql(connectionString, new MariaDbServerVersion(new Version(10, 4, 32))));
+// Duomenų bazė (MySQL per Entity Framework Core)
+ViskasSportuiDb.PrisijungimoEilute = builder.Configuration.GetConnectionString("ViskasSportui");
+builder.Services.AddDbContext<ViskasSportuiDb>();
 
 // Sesija: prisijungusio naudotojo id ir rolė
 builder.Services.AddDistributedMemoryCache();
