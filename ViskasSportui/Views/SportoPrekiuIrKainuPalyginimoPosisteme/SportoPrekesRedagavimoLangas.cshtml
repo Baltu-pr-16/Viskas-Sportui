@@ -21,7 +21,7 @@
             {
                 <form method="post" asp-action="Redaguoti" class="card card-body">
                     <input type="hidden" asp-for="Id" />
-                    <partial name="_SportoPrekesForma" model="Model" />
+                    <partial name="~/Views/SportoPrekiuIrKainuPalyginimoPosisteme/_SportoPrekesForma.cshtml" model="Model" />
                     <div class="d-flex gap-2">
                         <button type="submit" class="btn btn-primary">Išsaugoti</button>
                         <a asp-action="Perziura" asp-route-id="@Model.Id" class="btn btn-secondary">Grįžti į sąrašą</a>
