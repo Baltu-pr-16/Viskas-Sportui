@@ -9574,3 +9574,14 @@ INSERT INTO naudotojo_megstami_renginiai(fk_sporto_renginys, fk_naudotojas) VALU
 INSERT INTO naudotojo_perziureti_renginiai(fk_sporto_renginys, fk_naudotojas) VALUES
 (1, 2),
 (7, 2);
+
+-- Treniruočių planavimo posistemė: treniruočių programos.
+-- Pratimai atskiriami kableliais (juos taip skaido Treniruotės sudarymo valdiklis).
+-- Sunkumo lygis: Pradedantysis, Vidutinis arba Pažengęs.
+INSERT INTO treniruociu_programa(pavadinimas, aprasymas, pratimai, tikslas, sunkumo_lygis, trukme_savaitemis, treniruociu_skaicius_per_savaite, id, fk_sporto_saka) VALUES
+('Bėgimo pradžiamokslis', 'Programa pradedantiesiems: nuo ėjimo ir bėgimo intervalų iki 30 min. nepertraukiamo bėgimo.', 'Lėtas bėgimas, Bėgimo ir ėjimo intervalai, Bėgimas įkalnėn, Tempimo pratimai', 'Ištvermė', 'Pradedantysis', 8, 3, 1, 3),
+('Pasiruošimas pusmaratoniui', 'Programa jau bėgiojantiems, norintiems įveikti 21 km distanciją.', 'Ilgas lėtas bėgimas, Tempo bėgimas, Intervalai po 800 m, Bėgimas įkalnėn', 'Ištvermė', 'Vidutinis', 10, 4, 2, 3),
+('Jėgos pagrindai', 'Pagrindiniai pratimai su štanga raumenų jėgai didinti.', 'Pritūpimai su štanga, Spaudimas gulint, Mirties trauka, Prisitraukimai', 'Jėga', 'Pažengęs', 12, 4, 3, 6),
+('Viso kūno funkcinė treniruotė', 'Treniruotės be inventoriaus bendram fiziniam pasirengimui.', 'Pritūpimai, Atsispaudimai, Burpiai, Šuoliai, Lenta', 'Bendras fizinis pasirengimas', 'Vidutinis', 6, 3, 4, 6),
+('Krepšinio technika', 'Kamuolio valdymo ir metimų technikos lavinimas.', 'Kamuolio varymas, Metimai iš vietos, Baudos metimai, Perdavimai poromis', 'Technika', 'Pradedantysis', 6, 3, 5, 1),
+('Plaukimo ištvermė', 'Ilgesnių distancijų plaukimas baseine.', 'Laisvas stilius, Plaukimas su lenta, Plaukimas nugara, Intervalai po 100 m', 'Ištvermė', 'Vidutinis', 8, 3, 6, 5);
