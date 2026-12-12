@@ -1,9 +1,28 @@
+@model ViskasSportui.Models.TreniruotesPlanoModelis
 @{ ViewData["Title"] = "Treniruotės planas"; }
 <h2>Treniruotės planas</h2>
+<div asp-validation-summary="All" class="text-danger"></div>
+@if (Model.Issaugota) { <div class="alert alert-success">Treniruotė sėkmingai išsaugota.</div> }
+<p class="text-muted">
+    Programa: @Model.ProgramosPavadinimas · Tikslas: @Model.Forma.Tikslas · Trukmė: @Model.Forma.TrukmeMinutemis min. ·
+    Intensyvumas: @Model.Forma.Intensyvumas · Apkrovos lygis: <strong>@Model.ApkrovosLygis</strong>
+</p>
 <ol class="list-group list-group-numbered mb-3">
-    <li class="list-group-item">Apšilimas, 10 min.</li>
-    <li class="list-group-item">Pagrindinis pratimas, 30 min.</li>
-    <li class="list-group-item">Atsipalaidavimas, 10 min.</li>
+    @foreach (var p in Model.Punktai)
+    {
+        <li class="list-group-item">@p.Pavadinimas, @p.Minutes min.</li>
+    }
 </ol>
-<a class="btn btn-success" asp-action="Sudaryti">Išsaugoti treniruotę</a>
+@if (!Model.Issaugota)
+{
+    <form method="post" asp-controller="TreniruotesSudarymo" asp-action="Issaugoti" class="d-inline">
+        <input type="hidden" name="ProgramaId" value="@Model.Forma.ProgramaId" />
+        <input type="hidden" name="Tikslas" value="@Model.Forma.Tikslas" />
+        <input type="hidden" name="TrukmeMinutemis" value="@Model.Forma.TrukmeMinutemis" />
+        <input type="hidden" name="Intensyvumas" value="@Model.Forma.Intensyvumas" />
+        <button type="submit" class="btn btn-success">Išsaugoti treniruotę</button>
+    </form>
+}
+<a class="btn btn-outline-primary" asp-action="Sudaryti" asp-route-programaId="@Model.Forma.ProgramaId">Sudaryti iš naujo</a>
+<a class="btn btn-outline-primary" asp-action="MnoTreniruotes">Mano treniruotės</a>
 <a class="btn btn-outline-secondary" asp-controller="NaudotojuPaskyru" asp-action="Pagrindinis">Į pagrindinį langą</a>

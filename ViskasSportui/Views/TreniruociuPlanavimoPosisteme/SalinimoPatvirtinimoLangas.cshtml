@@ -1,5 +1,12 @@
-@{ ViewData["Title"] = "Programos šalinimas"; }
+@model ViskasSportui.Models.TreniruociuPrograma
+@{ ViewData["Title"] = "Programos šalinimas"; int susijusios = (int)ViewBag.SusijusiuTreniruociu; }
 <h2>Ar tikrai norite pašalinti programą?</h2>
-<p><strong>Bėgimo pradžiamokslis</strong></p>
-<a class="btn btn-danger" asp-controller="ProgramuPerziuros" asp-action="Perziura">Šalinti</a>
-<a class="btn btn-outline-secondary" asp-controller="ProgramuPerziuros" asp-action="Perziura">Atšaukti</a>
+<p><strong>@Model.Pavadinimas</strong></p>
+@if (susijusios > 0)
+{
+    <div class="alert alert-warning">Su programa susietos treniruotės (@susijusios) nebus pašalintos, tik atsietos nuo programos.</div>
+}
+<form method="post" asp-controller="ProgramosSalinimo" asp-action="Salinti" asp-route-id="@Model.Id">
+    <button type="submit" class="btn btn-danger">Šalinti</button>
+    <a class="btn btn-outline-secondary" asp-controller="ProgramuPerziuros" asp-action="Sarasas">Atšaukti</a>
+</form>
