@@ -120,7 +120,7 @@ CREATE TABLE sporto_renginys
 	pradzios_data date NOT NULL,
 	pabaigos_data date NOT NULL,
 	vieta varchar (255) NOT NULL,
-	id integer NOT NULL,
+	id integer NOT NULL AUTO_INCREMENT,
 	fk_sporto_saka integer NOT NULL,
 	PRIMARY KEY(id),
 	CONSTRAINT priklauso_renginys FOREIGN KEY(fk_sporto_saka) REFERENCES sporto_saka (id)

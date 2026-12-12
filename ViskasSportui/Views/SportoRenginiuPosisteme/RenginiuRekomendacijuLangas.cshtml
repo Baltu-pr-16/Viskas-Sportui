@@ -4,78 +4,120 @@
     ViewData["Title"] = "Renginių rekomendacijos";
     string role = Context.Session.GetString("Role");
     bool sistemaPasiekiama = ViewBag.SistemaPasiekiama ?? true;
+    List<SportoSaka> sakos = ViewBag.Sakos ?? new List<SportoSaka>();
+    List<int> megstamosSakos = ViewBag.MegstamosSakos ?? new List<int>();
+    Dictionary<int, string> sakuPavadinimai = ViewBag.SakuPavadinimai ?? new Dictionary<int, string>();
+    string naudotojoVieta = ViewBag.NaudotojoVieta;
 }
 
 <h1 class="h3 mb-3">Rekomenduojami renginiai</h1>
 
-@if (role != "Registruotas")
+@if (role == null)
 {
     <div class="alert alert-warning">Funkcija prieinama tik registruotam naudotojui.</div>
 }
 else
 {
-    <p class="text-muted">
-        Atrinkta pagal jūsų mėgstamas sporto šakas (@string.Join(", ", RenginiuDemoDuomenys.NaudotojoMegstamosSakos))
-        ir peržiūrėtus renginius.
-    </p>
+    <partial name="_Pranesimai" />
 
-    @if (!sistemaPasiekiama)
-    {
-        <div class="alert alert-warning">
-            Žemėlapių sistema nepasiekiama, todėl atstumai nerodomi.
-            <a asp-action="Rekomendacijos">Bandyti dar kartą</a>
-        </div>
-    }
-
-    @if (Model.Count == 0)
-    {
-        <p class="text-muted">Tinkamų renginių nerasta.</p>
-    }
-    else
-    {
-        <table class="table table-hover align-middle">
-            <thead>
-                <tr>
-                    <th>Renginys</th>
-                    <th>Data</th>
-                    @if (sistemaPasiekiama)
-                    {
-                        <th class="text-nowrap">Atstumas</th>
-                    }
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (RenginioRekomendacija rekomendacija in Model)
+    <div class="row g-4">
+        <!-- Rekomenduojamų renginių sąrašas -->
+        <div class="col-lg-8">
+            @if (Model.Count == 0)
+            {
+                <div class="alert alert-light border">
+                    Tinkamų renginių nerasta. Pažymėkite mėgstamas sporto šakas
+                    arba <a asp-controller="RenginiuPerziuros" asp-action="Perziura">peržiūrėkite renginius</a>.
+                </div>
+            }
+            else
+            {
+                if (!sistemaPasiekiama)
                 {
-                    <tr>
-                        <td>
-                            <a class="vietos-nuoroda" asp-controller="RenginiuPerziuros" asp-action="Informacija" asp-route-id="@rekomendacija.Renginys.Id">@rekomendacija.Renginys.Pavadinimas</a>
-                            <div class="small text-muted">@rekomendacija.Renginys.SportoSaka · @rekomendacija.Renginys.Vieta</div>
-                        </td>
-                        <td class="text-nowrap">@rekomendacija.Renginys.PradziosData.ToString("yyyy-MM-dd")</td>
-                        @if (sistemaPasiekiama)
-                        {
-                            <td class="text-nowrap">
-                                @if (rekomendacija.Kelione != null)
-                                {
-                                    <span>@rekomendacija.Kelione.AtstumasKm km · @rekomendacija.Kelione.TrukmeMin min</span>
-                                }
-                                else
-                                {
-                                    <span class="text-muted">–</span>
-                                }
-                            </td>
-                        }
-                    </tr>
+                    <div class="alert alert-warning">
+                        Žemėlapių sistema nepasiekiama, todėl atstumai nerodomi.
+                        <a asp-action="Rekomendacijos">Bandyti dar kartą</a>
+                    </div>
                 }
-            </tbody>
-        </table>
-    }
+                else if (string.IsNullOrWhiteSpace(naudotojoVieta))
+                {
+                    <p class="small text-muted">Jūsų profilyje nenurodyta vieta, todėl atstumai iki renginių nežinomi.</p>
+                }
 
-    @if (sistemaPasiekiama)
-    {
-        <p class="small text-muted">
-            Prototipe: <a asp-action="Rekomendacijos" asp-route-zemelapiai="nepasiekiama">parodyti, kai žemėlapių sistema nepasiekiama</a>
-        </p>
-    }
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Renginys</th>
+                            <th>Data</th>
+                            @if (sistemaPasiekiama)
+                            {
+                                <th class="text-nowrap">Atstumas</th>
+                            }
+                            <th class="d-none d-md-table-cell">Kodėl rekomenduojama</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (RenginioRekomendacija rekomendacija in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <a class="vietos-nuoroda" asp-controller="RenginiuPerziuros" asp-action="Informacija" asp-route-id="@rekomendacija.Renginys.Id">@rekomendacija.Renginys.Pavadinimas</a>
+                                    <div class="small text-muted">@sakuPavadinimai.GetValueOrDefault(rekomendacija.Renginys.FkSportoSaka) · @rekomendacija.Renginys.Vieta</div>
+                                </td>
+                                <td class="text-nowrap">@rekomendacija.Renginys.Datos()</td>
+                                @if (sistemaPasiekiama)
+                                {
+                                    <td class="text-nowrap">
+                                        @if (rekomendacija.Kelione != null)
+                                        {
+                                            <span>@rekomendacija.Kelione.AtstumasKm km</span>
+                                            <div class="small text-muted">~@rekomendacija.Kelione.TrukmeMin min</div>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">–</span>
+                                        }
+                                    </td>
+                                }
+                                <td class="d-none d-md-table-cell small">@string.Join(", ", rekomendacija.Priezastys)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+
+                @if (sistemaPasiekiama)
+                {
+                    <p class="small text-muted">
+                        <a asp-action="Rekomendacijos" asp-route-zemelapiai="nepasiekiama">Parodyti, kai žemėlapių sistema nepasiekiama</a>
+                    </p>
+                }
+            }
+        </div>
+
+        <!-- Naudotojo profilio nustatymai: mėgstamos sporto šakos -->
+        <div class="col-lg-4">
+            <form method="post" asp-action="IssaugotiMegstamasSakas" class="card card-body">
+                <h2 class="h5 card-title">Mėgstamos sporto šakos</h2>
+                @foreach (SportoSaka saka in sakos)
+                {
+                    <div class="form-check">
+                        @if (megstamosSakos.Contains(saka.Id))
+                        {
+                            <input class="form-check-input" type="checkbox" name="sakos" value="@saka.Id" id="saka@(saka.Id)" checked />
+                        }
+                        else
+                        {
+                            <input class="form-check-input" type="checkbox" name="sakos" value="@saka.Id" id="saka@(saka.Id)" />
+                        }
+                        <label class="form-check-label" for="saka@(saka.Id)">@saka.Pavadinimas</label>
+                    </div>
+                }
+                <button type="submit" class="btn btn-success mt-3">Išsaugoti</button>
+                <p class="small text-muted mt-3 mb-0">
+                    Renginiai atrenkami pagal mėgstamas sporto šakas, dominančius ir peržiūrėtus renginius,
+                    o atstumai skaičiuojami nuo jūsų vietos@(string.IsNullOrWhiteSpace(naudotojoVieta) ? "" : " (" + naudotojoVieta + ")").
+                </p>
+            </form>
+        </div>
+    </div>
 }

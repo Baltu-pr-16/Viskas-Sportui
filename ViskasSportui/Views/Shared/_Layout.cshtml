@@ -105,22 +105,22 @@
                             </ul>
                         </li>
                     }
-                    <!-- Sporto renginių posistemė (Pijus) -->
-                    <li class="nav-item dropdown">
-                        <a class="@sportoRenginiuKlase" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Sporto renginiai</a>
-                        <ul class="dropdown-menu">
-                            <li><a class="dropdown-item" asp-controller="RenginiuPerziuros" asp-action="Perziura">Peržiūrėti renginius</a></li>
-                            @if (role == "Registruotas")
-                            {
+                    <!-- Sporto renginių posistemė (Pijus): registruotam naudotojui ir administratoriui -->
+                    @if (role != null)
+                    {
+                        <li class="nav-item dropdown">
+                            <a class="@sportoRenginiuKlase" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Sporto renginiai</a>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" asp-controller="RenginiuPerziuros" asp-action="Perziura">Peržiūrėti renginius</a></li>
                                 <li><a class="dropdown-item" asp-controller="RenginiuRekomendavimo" asp-action="Rekomendacijos">Rekomenduojami renginiai</a></li>
-                            }
-                            @if (role == "Administratorius")
-                            {
-                                <li><a class="dropdown-item" asp-controller="RenginiuValdymo" asp-action="Valdymas">Valdyti renginius</a></li>
-                                <li><a class="dropdown-item" asp-controller="RenginiuValdymo" asp-action="Ivesti">Įvesti renginį</a></li>
-                            }
-                        </ul>
-                    </li>
+                                @if (role == "Administratorius")
+                                {
+                                    <li><a class="dropdown-item" asp-controller="RenginiuValdymo" asp-action="Valdymas">Valdyti renginius</a></li>
+                                    <li><a class="dropdown-item" asp-controller="RenginiuValdymo" asp-action="Ivesti">Paskelbti renginį</a></li>
+                                }
+                            </ul>
+                        </li>
+                    }
                 </ul>
 
                 <!-- Sisteminės funkcijos: registracija, prisijungimas, atsijungimas -->
