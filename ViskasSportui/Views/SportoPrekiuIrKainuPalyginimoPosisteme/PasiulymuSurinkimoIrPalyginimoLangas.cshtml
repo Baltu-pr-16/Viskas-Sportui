@@ -1,61 +1,64 @@
-﻿@model IEnumerable<ViskasSportui.Models.PrekesPasiulymas>
-
+@* Pasiūlymų surinkimo ir palyginimo langas *@
+@model PasiulymuPalyginimoViewModel
 @{
-    ViewData["Title"] = "Pasiūlymų sąrašas";
-    var ieskotaPreke = ViewBag.IeskotaPreke as ViskasSportui.Models.SportoPreke;
+    ViewData["Title"] = "Pasiūlymų palyginimas";
+    PrekesPasiulymas pigiausias = Model.Pasiulymai.OrderBy(p => p.Kaina).FirstOrDefault();
 }
 
-<h2>Rasti pasiūlymai</h2>
+<h1 class="h3 mb-1">Pasiūlymų surinkimas ir palyginimas</h1>
+<p class="lead mb-1"><strong>@Model.Preke.Gamintojas @Model.Preke.Pavadinimas @Model.Preke.Modelis</strong></p>
+<p class="text-muted">
+    Sporto šaka: @Model.Preke.SportoSaka?.Pavadinimas · Kategorija: @Model.Preke.Kategorija
+    @if (Model.Kriterijai.TikPrieinamos) { <span>· tik prieinamos</span> }
+    @if (Model.Kriterijai.DidziausiaKaina.HasValue) { <span>· iki @Model.Kriterijai.DidziausiaKaina.Value.ToString("0.00") €</span> }
+</p>
 
-@if (ieskotaPreke != null && !string.IsNullOrEmpty(ieskotaPreke.Pavadinimas))
-{
-    <p class="lead">Paieškos rezultatai prekei: <strong>@ieskotaPreke.Gamintojas @ieskotaPreke.Pavadinimas @ieskotaPreke.Modelis</strong></p>
-}
+<partial name="_Pranesimai" />
 
-<hr />
-
-<table class="table table-striped table-hover">
+<table class="table table-striped table-hover align-middle">
     <thead>
         <tr>
-            <th>Kaina (€)</th>
+            <th>Parduotuvė</th>
+            <th>Kaina</th>
+            <th>Prieinamumas</th>
             <th>Surinkimo data</th>
-            <th>Būsena</th>
-            <th>Nuoroda</th>
+            <th></th>
         </tr>
     </thead>
     <tbody>
-        @if (Model != null && Model.Any())
+        @if (Model.Pasiulymai.Count == 0)
         {
-            foreach (var pasiulymas in Model)
-            {
-                <tr>
-                    <td class="fw-bold text-success">@pasiulymas.Kaina.ToString("F2") €</td>
-                    <td>@pasiulymas.SurinkimoData.ToString("yyyy-MM-dd")</td>
-                    <td>
-                        @if (pasiulymas.Prieinama)
-                        {
-                            <span class="badge bg-success">Prieinama</span>
-                        }
-                        else
-                        {
-                            <span class="badge bg-danger">Išparduota</span>
-                        }
-                    </td>
-                    <td>
-                        <a href="@pasiulymas.Nuoroda" target="_blank" class="btn btn-sm btn-outline-primary">Eiti į parduotuvę</a>
-                    </td>
-                </tr>
-            }
+            <tr><td colspan="5" class="text-center text-muted py-3">Pagal pasirinktus kriterijus pasiūlymų nerasta.</td></tr>
         }
-        else
+        @foreach (PrekesPasiulymas pasiulymas in Model.Pasiulymai)
         {
             <tr>
-                <td colspan="4" class="text-center text-muted py-3">Pasiūlymų nerasta.</td>
+                <td>@pasiulymas.Parduotuve?.Pavadinimas</td>
+                <td class="fw-bold">
+                    @pasiulymas.Kaina.ToString("0.00") €
+                    @if (pasiulymas == pigiausias && Model.Pasiulymai.Count > 1)
+                    {
+                        <span class="badge bg-success ms-1">Pigiausias</span>
+                    }
+                </td>
+                <td>
+                    @if (pasiulymas.Prieinama)
+                    {
+                        <span class="badge bg-success">Prieinama</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-danger">Išparduota</span>
+                    }
+                </td>
+                <td>@pasiulymas.SurinkimoData.ToString("yyyy-MM-dd")</td>
+                <td><a href="@pasiulymas.Nuoroda" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary">Eiti į parduotuvę</a></td>
             </tr>
         }
     </tbody>
 </table>
 
-<div class="mt-3">
-    <a asp-controller="SportoPrekiu" asp-action="Perziura" class="btn btn-secondary">Grįžti į prekių sąrašą</a>
+<div class="mt-3 d-flex gap-2">
+    <a asp-action="PrekesPasiulymoPaieskosForma" asp-route-id="@Model.Preke.Id" class="btn btn-outline-success">Keisti kriterijus</a>
+    <a asp-controller="SportoPrekiu" asp-action="Perziura" asp-route-id="@Model.Preke.Id" class="btn btn-secondary">Grįžti į sąrašą</a>
 </div>

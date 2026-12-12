@@ -1,54 +1,29 @@
-@model ViskasSportui.Models.SportoPreke
-
+@* Sporto prekės duomenų įvedimo langas (prekės įtraukimas į katalogą) *@
+@model SportoPreke
 @{
-    ViewData["Title"] = "Sukurti";
+    ViewData["Title"] = "Prekės įtraukimas į katalogą";
+    string role = Context.Session.GetString("Role");
 }
 
-<h1>Sukurti prekę</h1>
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <h1 class="h3 mb-3">Įtraukti prekę į katalogą</h1>
 
-<h4>SportoPreke</h4>
-<hr />
-<div class="row">
-    <div class="col-md-4">
-        <form asp-action="Sukurti">
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        @if (role != "Administratorius")
+        {
+            <div class="alert alert-warning">Funkcija prieinama tik administratoriui.</div>
+        }
+        else
+        {
+            <partial name="_Pranesimai" />
 
-            <div class="form-group">
-                <label asp-for="Pavadinimas" class="control-label"></label>
-                <input asp-for="Pavadinimas" class="form-control" />
-                <span asp-validation-for="Pavadinimas" class="text-danger"></span>
-            </div>
-
-            <div class="form-group">
-                <label asp-for="Gamintojas" class="control-label"></label>
-                <input asp-for="Gamintojas" class="form-control" />
-                <span asp-validation-for="Gamintojas" class="text-danger"></span>
-            </div>
-
-            <div class="form-group">
-                <label asp-for="Modelis" class="control-label"></label>
-                <input asp-for="Modelis" class="form-control" />
-                <span asp-validation-for="Modelis" class="text-danger"></span>
-            </div>
-
-            <div class="form-group">
-                <label asp-for="Aprasymas" class="control-label"></label>
-                <input asp-for="Aprasymas" class="form-control" />
-                <span asp-validation-for="Aprasymas" class="text-danger"></span>
-            </div>
-
-            <div class="form-group">
-                <label asp-for="Kategorija" class="control-label"></label>
-                <input asp-for="Kategorija" class="form-control" />
-                <span asp-validation-for="Kategorija" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <input type="submit" value="Sukurti" class="btn btn-primary" />
-            </div>
-        </form>
+            <form method="post" asp-action="Sukurti" class="card card-body">
+                <partial name="_SportoPrekesForma" model="Model" />
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Įtraukti</button>
+                    <a asp-action="Perziura" class="btn btn-secondary">Grįžti į sąrašą</a>
+                </div>
+            </form>
+        }
     </div>
-</div>
-
-<div>
-    <a asp-action="Perziura">Grįžti į sąrašą</a>
 </div>

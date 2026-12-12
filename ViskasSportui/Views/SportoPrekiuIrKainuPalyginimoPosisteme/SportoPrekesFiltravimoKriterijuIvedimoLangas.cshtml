@@ -1,45 +1,68 @@
+@* Sporto prekės filtravimo kriterijų įvedimo langas. Filtrai pritaikomi Sporto prekių sąrašo lange. *@
 @{
-    ViewData["Title"] = "Paieškos filtruoti pagal savybes";
-    var savybes = ViewBag.Savybes as List<ViskasSportui.Models.PrekesSavybe>;
+    ViewData["Title"] = "Sporto prekių filtravimas";
+    List<string> kategorijos = ViewBag.Kategorijos;
+    List<SportoSaka> sportoSakos = ViewBag.SportoSakos;
+    List<PrekesSavybe> savybes = ViewBag.Savybes;
 }
 
-<h2>Prekių filtravimas pagal savybes</h2>
-<p class="text-muted">Pasirinkite kriterijus ir reikšmių ribas prekių atrankai.</p>
-<hr />
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <h1 class="h3 mb-3">Sporto prekių filtravimo kriterijai</h1>
 
-<div class="row">
-    <div class="col-md-6">
-        <form asp-action="VykdytiFiltravima" method="post">
-            
+        <form method="get" asp-action="Perziura" class="card card-body">
             <div class="mb-3">
-                <label class="form-label fw-bold">Prekės savybė</label>
-                <select name="savybesPavadinimas" class="form-select">
-                    <option value="">-- Pasirinkite savybę --</option>
-                    @if (savybes != null)
-                    {
-                        foreach (var savybe in savybes)
+                <label for="paieska" class="form-label">Pavadinimas, gamintojas arba modelis</label>
+                <input id="paieska" name="paieska" class="form-control" maxlength="150" />
+            </div>
+
+            <div class="row">
+                <div class="col-sm-6 mb-3">
+                    <label for="kategorija" class="form-label">Kategorija</label>
+                    <select id="kategorija" name="kategorija" class="form-select">
+                        <option value="">Bet kuri</option>
+                        @foreach (string kategorija in kategorijos)
                         {
-                            <option value="@savybe.Pavadinimas">
-                                @savybe.Pavadinimas (@savybe.MatavimoVienetas)
-                            </option>
+                            <option value="@kategorija">@kategorija</option>
                         }
+                    </select>
+                </div>
+                <div class="col-sm-6 mb-3">
+                    <label for="sportoSaka" class="form-label">Sporto šaka</label>
+                    <select id="sportoSaka" name="sportoSaka" class="form-select">
+                        <option value="0">Bet kuri</option>
+                        @foreach (SportoSaka saka in sportoSakos)
+                        {
+                            <option value="@saka.Id">@saka.Pavadinimas</option>
+                        }
+                    </select>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label for="savybe" class="form-label">Prekės savybė</label>
+                <select id="savybe" name="savybe" class="form-select">
+                    <option value="">Nefiltruoti pagal savybę</option>
+                    @foreach (PrekesSavybe savybe in savybes)
+                    {
+                        <option value="@savybe.Pavadinimas">@savybe.Pavadinimas @(string.IsNullOrWhiteSpace(savybe.MatavimoVienetas) ? "" : "(" + savybe.MatavimoVienetas + ")")</option>
                     }
                 </select>
             </div>
 
-            <div class="row mb-3">
-                <div class="col-6">
-                    <label class="form-label">Min. reikšmė</label>
-                    <input type="number" step="any" name="minReiksme" class="form-control" placeholder="Nuo" />
+            <div class="row">
+                <div class="col-sm-6 mb-3">
+                    <label for="minReiksme" class="form-label">Mažiausia reikšmė</label>
+                    <input id="minReiksme" name="minReiksme" type="number" step="any" class="form-control" />
                 </div>
-                <div class="col-6">
-                    <label class="form-label">Maks. reikšmė</label>
-                    <input type="number" step="any" name="maxReiksme" class="form-control" placeholder="Iki" />
+                <div class="col-sm-6 mb-3">
+                    <label for="maxReiksme" class="form-label">Didžiausia reikšmė</label>
+                    <input id="maxReiksme" name="maxReiksme" type="number" step="any" class="form-control" />
                 </div>
             </div>
 
             <div class="d-flex gap-2">
-                <button type="submit" class="btn btn-primary">Taikyti filtrą</button>
+                <button type="submit" class="btn btn-primary">Filtruoti</button>
                 <a asp-action="Perziura" class="btn btn-secondary">Grįžti į sąrašą</a>
             </div>
         </form>

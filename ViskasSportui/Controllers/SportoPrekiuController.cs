@@ -1,34 +1,66 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using ViskasSportui.Models;
 
 namespace ViskasSportui.Controllers
 {
-    // „Sporto prekių valdiklis“ (4.1 pav.)
+    // „Sporto prekių valdiklis“: sporto prekės peržiūra, įtraukimas į katalogą,
+    // informacijos redagavimas ir šalinimas (duomenų srautų diagrama „Sporto prekių ir kainų palyginimo posistemė“).
+    // Duomenys skaitomi ir rašomi į DB lentelę „sporto_preke“.
     public class SportoPrekiuController : Controller
     {
-        // Sporto prekių sąrašo langas: sąrašas, filtravimas ir pasirinktos prekės informacija (3.8, 3.32 pav.).
-        // Jei id = 0, prekė dar nepasirinkta.
-        public IActionResult Perziura(string? kategorija, string? paieska, int id)
-        {
-            var prekes = DemoDuomenys.SportoPrekes.AsEnumerable();
+        private const string SarasoLangas = "~/Views/SportoPrekiuIrKainuPalyginimoPosisteme/SportoPrekiuSarasoLangas.cshtml";
+        private const string FiltravimoLangas = "~/Views/SportoPrekiuIrKainuPalyginimoPosisteme/SportoPrekesFiltravimoKriterijuIvedimoLangas.cshtml";
+        private const string IvedimoLangas = "~/Views/SportoPrekiuIrKainuPalyginimoPosisteme/SportoPrekesDuomenuIvedimoLangas.cshtml";
+        private const string RedagavimoLangas = "~/Views/SportoPrekiuIrKainuPalyginimoPosisteme/SportoPrekesRedagavimoLangas.cshtml";
+        private const string SalinimoLangas = "~/Views/SportoPrekiuIrKainuPalyginimoPosisteme/SportoPrekesSalinimoLangas.cshtml";
 
-            // Filtravimas pagal pasirinktą kategoriją
-            if (!string.IsNullOrEmpty(kategorija))
+        private readonly ViskasSportuiDb db;
+
+        public SportoPrekiuController(ViskasSportuiDb db)
+        {
+            this.db = db;
+        }
+
+        // Sporto prekių sąrašo langas: sąrašas, filtravimas ir pasirinktos prekės informacija.
+        // Filtrų reikšmės įvedamos Sporto prekės filtravimo kriterijų įvedimo lange. Jei id = 0, prekė nepasirinkta.
+        public IActionResult Perziura(string paieska, string kategorija, int sportoSaka,
+            string savybe, double? minReiksme, double? maxReiksme, int id)
+        {
+            IEnumerable<SportoPreke> prekes = db.SportoPrekes.Include(p => p.SportoSaka).ToList();
+
+            // Paieška pagal pavadinimą, gamintoją arba modelį
+            if (!string.IsNullOrWhiteSpace(paieska))
+            {
+                prekes = prekes.Where(p => p.Pavadinimas.Contains(paieska, StringComparison.OrdinalIgnoreCase) ||
+                                           p.Gamintojas.Contains(paieska, StringComparison.OrdinalIgnoreCase) ||
+                                           (p.Modelis ?? "").Contains(paieska, StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (!string.IsNullOrWhiteSpace(kategorija))
             {
                 prekes = prekes.Where(p => p.Kategorija.Equals(kategorija, StringComparison.OrdinalIgnoreCase));
             }
 
-            // Paieška pagal pavadinimą arba gamintoją
-            if (!string.IsNullOrEmpty(paieska))
+            if (sportoSaka != 0)
             {
-                prekes = prekes.Where(p => p.Pavadinimas.Contains(paieska, StringComparison.OrdinalIgnoreCase) ||
-                                           p.Gamintojas.Contains(paieska, StringComparison.OrdinalIgnoreCase));
+                prekes = prekes.Where(p => p.SportoSakaId == sportoSaka);
             }
 
-            // Perduodame duomenis vaizdui (View) išlaikydami pasirinktus filtrus
-            ViewBag.Kategorijos = DemoDuomenys.PrekiuKategorijos;
-            ViewBag.EsamaKategorija = kategorija;
-            ViewBag.EsamaPaieska = paieska;
+            // Filtravimas pagal savybę ir jos reikšmės ribas
+            if (!string.IsNullOrWhiteSpace(savybe))
+            {
+                List<int> atitinkanciuPrekiuId = new List<int>();
+                foreach (PrekesSavybe prekesSavybe in db.PrekesSavybes.Where(s => s.Pavadinimas == savybe).ToList())
+                {
+                    if (TinkaReiksme(prekesSavybe.Reiksme, minReiksme, maxReiksme))
+                    {
+                        atitinkanciuPrekiuId.Add(prekesSavybe.PrekeId);
+                    }
+                }
+                prekes = prekes.Where(p => atitinkanciuPrekiuId.Contains(p.Id));
+            }
 
             // Pasirinktos sporto prekės informacija, savybės ir pasiūlymai
             if (id != 0)
@@ -36,211 +68,214 @@ namespace ViskasSportui.Controllers
                 RodytiPasirinktaPreke(id);
             }
 
-            return View("~/Views/SportoPrekiuIrKainuPalyginimoPosisteme/SportoPrekiuSarasoLangas.cshtml", prekes.ToList());
+            ViewBag.Paieska = paieska;
+            ViewBag.Kategorija = kategorija;
+            ViewBag.SportoSaka = sportoSaka;
+            ViewBag.SportoSakosPavadinimas = sportoSaka != 0 ? db.SportoSakos.Find(sportoSaka)?.Pavadinimas : null;
+            ViewBag.Savybe = savybe;
+            ViewBag.MinReiksme = minReiksme;
+            ViewBag.MaxReiksme = maxReiksme;
+            ViewBag.Filtruota = !string.IsNullOrWhiteSpace(paieska) || !string.IsNullOrWhiteSpace(kategorija) ||
+                                sportoSaka != 0 || !string.IsNullOrWhiteSpace(savybe);
+            return View(SarasoLangas, prekes.OrderBy(p => p.Pavadinimas).ToList());
+        }
+
+        // Sporto prekės filtravimo kriterijų įvedimo langas
+        public IActionResult PaieskosFiltrai()
+        {
+            ViewBag.Kategorijos = db.SportoPrekes.Select(p => p.Kategorija).Distinct().OrderBy(k => k).ToList();
+            ViewBag.SportoSakos = db.SportoSakos.OrderBy(s => s.Pavadinimas).ToList();
+            ViewBag.Savybes = db.PrekesSavybes
+                .GroupBy(s => new { s.Pavadinimas, s.MatavimoVienetas })
+                .Select(g => g.Key)
+                .ToList()
+                .Select(s => new PrekesSavybe { Pavadinimas = s.Pavadinimas, MatavimoVienetas = s.MatavimoVienetas })
+                .OrderBy(s => s.Pavadinimas)
+                .ToList();
+            return View(FiltravimoLangas);
+        }
+
+        // Sporto prekės duomenų įvedimo langas (prekės įtraukimas į katalogą).
+        // Langas pats parodo, kad funkcija prieinama tik administratoriui.
+        public IActionResult Sukurti()
+        {
+            ViewBag.SportoSakos = SportoSakos();
+            return View(IvedimoLangas, new SportoPreke());
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult Sukurti(SportoPreke preke)
+        {
+            if (!ArAdministratorius())
+            {
+                return View(IvedimoLangas, preke);
+            }
+
+            TikrintiSportoSaka(preke);
+            if (ModelState.IsValid)
+            {
+                SportoPreke nauja = new SportoPreke
+                {
+                    // Lentelės „sporto_preke“ id neturi AUTO_INCREMENT, todėl naujas id = didžiausias + 1
+                    Id = db.SportoPrekes.Any() ? db.SportoPrekes.Max(p => p.Id) + 1 : 1
+                };
+                PerkeltiDuomenis(preke, nauja);
+                db.SportoPrekes.Add(nauja);
+                db.SaveChanges();
+                ViewBag.Sekme = "Sporto prekė sėkmingai įtraukta į katalogą.";
+
+                // Forma išvaloma kitai prekei įvesti
+                ModelState.Clear();
+                preke = new SportoPreke();
+            }
+
+            ViewBag.SportoSakos = SportoSakos();
+            return View(IvedimoLangas, preke);
+        }
+
+        // Sporto prekės redagavimo langas su esamais duomenimis
+        public IActionResult Redaguoti(int id)
+        {
+            SportoPreke preke = db.SportoPrekes.Find(id);
+            if (preke == null)
+            {
+                ViewBag.Klaida = "Sporto prekės duomenų rasti nepavyko.";
+            }
+            ViewBag.SportoSakos = SportoSakos();
+            return View(RedagavimoLangas, preke);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult Redaguoti(SportoPreke preke)
+        {
+            ViewBag.SportoSakos = SportoSakos();
+            if (!ArAdministratorius())
+            {
+                return View(RedagavimoLangas, preke);
+            }
+
+            SportoPreke esama = db.SportoPrekes.Find(preke.Id);
+            if (esama == null)
+            {
+                ViewBag.Klaida = "Sporto prekės duomenų rasti nepavyko.";
+                return View(RedagavimoLangas, preke);
+            }
+
+            TikrintiSportoSaka(preke);
+            if (ModelState.IsValid)
+            {
+                PerkeltiDuomenis(preke, esama);
+                db.SaveChanges();
+                ViewBag.Sekme = "Sporto prekės informacija sėkmingai atnaujinta.";
+            }
+
+            return View(RedagavimoLangas, preke);
+        }
+
+        // Sporto prekės šalinimo langas
+        public IActionResult Istrinti(int id)
+        {
+            SportoPreke preke = db.SportoPrekes.Include(p => p.SportoSaka).FirstOrDefault(p => p.Id == id);
+            if (preke == null)
+            {
+                ViewBag.Klaida = "Sporto prekės duomenų rasti nepavyko.";
+            }
+            return View(SalinimoLangas, preke);
+        }
+
+        [HttpPost, ActionName("Istrinti")]
+        [ValidateAntiForgeryToken]
+        public IActionResult IstrintiPatvirtinta(int id)
+        {
+            SportoPreke preke = db.SportoPrekes.Include(p => p.SportoSaka).FirstOrDefault(p => p.Id == id);
+            if (!ArAdministratorius())
+            {
+                return View(SalinimoLangas, preke);
+            }
+
+            if (preke == null)
+            {
+                ViewBag.Klaida = "Sporto prekės duomenų rasti nepavyko.";
+                return View(SalinimoLangas, preke);
+            }
+
+            // Kartu šalinamos prekės savybės ir pasiūlymai (jie be prekės neturi prasmės, o FK neleistų šalinti)
+            db.PrekesSavybes.RemoveRange(db.PrekesSavybes.Where(s => s.PrekeId == id));
+            db.PrekesPasiulymai.RemoveRange(db.PrekesPasiulymai.Where(p => p.PrekeId == id));
+            db.SportoPrekes.Remove(preke);
+            db.SaveChanges();
+
+            ViewBag.Sekme = "Sporto prekė „" + preke.Pavadinimas + "“ pašalinta iš katalogo.";
+            ViewBag.Pasalinta = true;
+            return View(SalinimoLangas, preke);
         }
 
         // Suranda pasirinktą prekę ir jos savybes bei pasiūlymus.
         // Jei prekė nerasta, pateikiamas klaidos pranešimas.
         private void RodytiPasirinktaPreke(int id)
         {
-            SportoPreke pasirinkta = null;
-            foreach (SportoPreke preke in DemoDuomenys.SportoPrekes)
-            {
-                if (preke.Id == id)
-                {
-                    pasirinkta = preke;
-                }
-            }
-
+            SportoPreke pasirinkta = db.SportoPrekes.Include(p => p.SportoSaka).FirstOrDefault(p => p.Id == id);
             if (pasirinkta == null)
             {
                 ViewBag.Klaida = "Sporto prekės duomenų rasti nepavyko.";
                 return;
             }
 
-            List<PrekesSavybe> savybes = new List<PrekesSavybe>();
-            foreach (PrekesSavybe savybe in DemoDuomenys.Savybes)
-            {
-                if (savybe.PrekeId == id)
-                {
-                    savybes.Add(savybe);
-                }
-            }
-
-            List<PrekesPasiulymas> pasiulymai = new List<PrekesPasiulymas>();
-            foreach (PrekesPasiulymas pasiulymas in DemoDuomenys.Pasiulymai)
-            {
-                if (pasiulymas.PrekeId == id)
-                {
-                    pasiulymai.Add(pasiulymas);
-                }
-            }
-
             ViewBag.Pasirinkta = pasirinkta;
-            ViewBag.PasirinktosSavybes = savybes;
-            ViewBag.PasirinktosPasiulymai = pasiulymai;
+            ViewBag.PasirinktosSavybes = db.PrekesSavybes.Where(s => s.PrekeId == id).ToList();
+            ViewBag.PasirinktosPasiulymai = db.PrekesPasiulymai
+                .Include(p => p.Parduotuve)
+                .Where(p => p.PrekeId == id)
+                .OrderBy(p => p.Kaina)
+                .ToList();
         }
 
-        public IActionResult Redaguoti(int id)
+        private bool ArAdministratorius()
         {
-            // Tikriname naudotojo rolę iš slapuko
-            string? role = HttpContext.Session.GetString("Role");
-            if (role != "Administratorius")
-            {
-                // Jei ne administratorius – nukreipiame atgal į sąrašą arba grąžiname klaidos puslapį
-                return Unauthorized("Prieiga uždrausta. Redaguoti prekes gali tik Administratorius.");
-            }
-
-            var preke = DemoDuomenys.SportoPrekes.FirstOrDefault(p => p.Id == id);
-            if (preke == null)
-            {
-                return NotFound();
-            }
-
-            return View("~/Views/SportoPrekiuIrKainuPalyginimoPosisteme/SportoPrekesRedagavimoLangas.cshtml", preke);
+            return HttpContext.Session.GetString("Role") == "Administratorius";
         }
 
-        // ----------------------------------------------------
-        // REDAGAVIMAS (POST): Išsaugoti pakeitimus
-        // ----------------------------------------------------
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public IActionResult Redaguoti(int id, SportoPreke preke)
+        // Prekė gali priklausyti tik esamai sporto šakai (šakų sąrašą tvarko kita posistemė)
+        private void TikrintiSportoSaka(SportoPreke preke)
         {
-            // Tikriname naudotojo rolę iš slapuko ir POST užklausos metu (apsaugai nuo tiesioginių užklausų)
-            string? role = HttpContext.Session.GetString("Role");
-            if (role != "Administratorius")
+            if (preke.SportoSakaId != 0 && !db.SportoSakos.Any(s => s.Id == preke.SportoSakaId))
             {
-                return Unauthorized("Prieiga uždrausta. Redaguoti prekes gali tik Administratorius.");
+                ModelState.AddModelError(nameof(preke.SportoSakaId), "Pasirinkta sporto šaka nerasta.");
             }
-
-            var esamaPreke = DemoDuomenys.SportoPrekes.FirstOrDefault(p => p.Id == id);
-            if (esamaPreke == null)
-            {
-                return NotFound();
-            }
-
-            if (ModelState.IsValid)
-            {
-                // Atnaujinami duomenys demo sąraše
-                esamaPreke.Pavadinimas = preke.Pavadinimas;
-                esamaPreke.Gamintojas = preke.Gamintojas;
-                esamaPreke.Modelis = preke.Modelis;
-                esamaPreke.Aprasymas = preke.Aprasymas;
-                esamaPreke.Kategorija = preke.Kategorija;
-
-                return RedirectToAction(nameof(Perziura));
-            }
-
-            return View("~/Views/SportoPrekiuIrKainuPalyginimoPosisteme/SportoPrekesRedagavimoLangas.cshtml", preke);
-        }
-        public IActionResult Istrinti(int id)
-        {
-            // Tikriname naudotojo rolę iš slapuko
-            string? role = HttpContext.Session.GetString("Role");
-            if (role != "Administratorius")
-            {
-                return Unauthorized("Prieiga uždrausta. Šalinti prekes gali tik Administratorius.");
-            }
-
-            var preke = DemoDuomenys.SportoPrekes.FirstOrDefault(p => p.Id == id);
-            if (preke == null)
-            {
-                return NotFound();
-            }
-
-            return View("~/Views/SportoPrekiuIrKainuPalyginimoPosisteme/SportoPrekesSalinimoLangas.cshtml", preke);
         }
 
-        // ----------------------------------------------------
-        // ŠALINIMAS (POST): Tikrasis prekės ištrynimas
-        // ----------------------------------------------------
-        [HttpPost, ActionName("Istrinti")]
-        [ValidateAntiForgeryToken]
-        public IActionResult DeleteConfirmed(int id)
+        // Perkelia formoje įvestus duomenis į DB įrašą
+        private static void PerkeltiDuomenis(SportoPreke ivesta, SportoPreke irasas)
         {
-            // Tikriname naudotojo rolę iš slapuko ir POST užklausos metu
-            string? role = HttpContext.Session.GetString("Role");
-            if (role != "Administratorius")
-            {
-                return Unauthorized("Prieiga uždrausta. Šalinti prekes gali tik Administratorius.");
-            }
-
-            var preke = DemoDuomenys.SportoPrekes.FirstOrDefault(p => p.Id == id);
-            if (preke != null)
-            {
-                DemoDuomenys.SportoPrekes.Remove(preke);
-            }
-
-            return RedirectToAction(nameof(Perziura));
-        }
-        public IActionResult Sukurti()
-        {
-            // Tikriname naudotojo rolę iš slapuko
-            string? role = HttpContext.Session.GetString("Role");
-            if (role != "Administratorius")
-            {
-                return Unauthorized("Prieiga uždrausta. Pridėti naujas prekes gali tik Administratorius.");
-            }
-
-            return View("~/Views/SportoPrekiuIrKainuPalyginimoPosisteme/SportoPrekesDuomenuIvedimoLangas.cshtml");
+            irasas.Pavadinimas = ivesta.Pavadinimas.Trim();
+            irasas.Gamintojas = ivesta.Gamintojas.Trim();
+            irasas.Modelis = string.IsNullOrWhiteSpace(ivesta.Modelis) ? null : ivesta.Modelis.Trim();
+            irasas.Aprasymas = string.IsNullOrWhiteSpace(ivesta.Aprasymas) ? null : ivesta.Aprasymas.Trim();
+            irasas.Kategorija = ivesta.Kategorija.Trim();
+            irasas.SportoSakaId = ivesta.SportoSakaId;
         }
 
-        // ----------------------------------------------------
-        // SUKŪRIMAS (POST): Įrašyti naują prekę į demo sąrašą
-        // ----------------------------------------------------
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public IActionResult Sukurti(SportoPreke preke)
+        private List<SportoSaka> SportoSakos()
         {
-            // Tikriname naudotojo rolę iš slapuko ir POST užklausos metu
-            string? role = HttpContext.Session.GetString("Role");
-            if (role != "Administratorius")
-            {
-                return Unauthorized("Prieiga uždrausta. Pridėti naujas prekes gali tik Administratorius.");
-            }
-
-            if (ModelState.IsValid)
-            {
-                // Sugeneruojame naują ID demo sąrašui
-                preke.Id = DemoDuomenys.SportoPrekes.Any() ? DemoDuomenys.SportoPrekes.Max(p => p.Id) + 1 : 1;
-                DemoDuomenys.SportoPrekes.Add(preke);
-
-                return RedirectToAction(nameof(Perziura));
-            }
-
-            return View("~/Views/SportoPrekiuIrKainuPalyginimoPosisteme/SportoPrekesDuomenuIvedimoLangas.cshtml", preke);
-        }
-        public IActionResult PaieskosFiltrai()
-        {
-            ViewBag.Savybes = DemoDuomenys.Savybes;
-            return View("~/Views/SportoPrekiuIrKainuPalyginimoPosisteme/SportoPrekesFiltravimoKriterijuIvedimoLangas.cshtml");
+            return db.SportoSakos.OrderBy(s => s.Pavadinimas).ToList();
         }
 
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public IActionResult VykdytiFiltravima(string? savybesPavadinimas, double? minReiksme, double? maxReiksme)
+        // Savybės reikšmė saugoma tekstu; ribos taikomos tik skaitinėms reikšmėms
+        private static bool TinkaReiksme(string reiksme, double? min, double? max)
         {
-            var prekes = DemoDuomenys.SportoPrekes.AsEnumerable();
-
-            if (!string.IsNullOrEmpty(savybesPavadinimas))
+            if (!min.HasValue && !max.HasValue)
             {
-                // Surandame prekės ID, kurios tenkina savybės kriterijus
-                var atitinkanciuPrekiuId = DemoDuomenys.Savybes
-                    .Where(s => s.Pavadinimas.Equals(savybesPavadinimas, StringComparison.OrdinalIgnoreCase))
-                    .Where(s => (!minReiksme.HasValue || s.Reiksme >= minReiksme.Value) &&
-                                (!maxReiksme.HasValue || s.Reiksme <= maxReiksme.Value))
-                    .Select(s => s.PrekeId)
-                    .ToList();
-
-                // Atfiltruojame prekes
-                prekes = prekes.Where(p => atitinkanciuPrekiuId.Contains(p.Id));
+                return true;
             }
 
-            ViewBag.Kategorijos = DemoDuomenys.PrekiuKategorijos;
-            ViewBag.FiltruotaPagalSavybe = savybesPavadinimas;
+            if (!double.TryParse((reiksme ?? "").Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double skaicius))
+            {
+                return false;
+            }
 
-            return View("~/Views/SportoPrekiuIrKainuPalyginimoPosisteme/SportoPrekiuSarasoLangas.cshtml", prekes.ToList());
+            return (!min.HasValue || skaicius >= min.Value) && (!max.HasValue || skaicius <= max.Value);
         }
     }
 }

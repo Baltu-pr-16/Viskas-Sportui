@@ -1,0 +1,45 @@
+@* Bendri sporto prekės duomenų laukai įvedimo ir redagavimo langams *@
+@model SportoPreke
+@{
+    List<SportoSaka> sportoSakos = ViewBag.SportoSakos;
+}
+
+<div asp-validation-summary="All" class="alert alert-danger" style="display: @(ViewData.ModelState.IsValid ? "none" : "block")"></div>
+
+<div class="mb-3">
+    <label asp-for="Pavadinimas" class="form-label">Pavadinimas *</label>
+    <input asp-for="Pavadinimas" class="form-control" maxlength="150" />
+</div>
+
+<div class="row">
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Gamintojas" class="form-label">Gamintojas *</label>
+        <input asp-for="Gamintojas" class="form-control" maxlength="100" />
+    </div>
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Modelis" class="form-label">Modelis</label>
+        <input asp-for="Modelis" class="form-control" maxlength="100" />
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Kategorija" class="form-label">Kategorija *</label>
+        <input asp-for="Kategorija" class="form-control" maxlength="100" placeholder="Pvz., Kamuoliai, Avalynė" />
+    </div>
+    <div class="col-sm-6 mb-3">
+        <label asp-for="SportoSakaId" class="form-label">Sporto šaka *</label>
+        <select asp-for="SportoSakaId" class="form-select">
+            <option value="0">-- Pasirinkite --</option>
+            @foreach (SportoSaka saka in sportoSakos)
+            {
+                <option value="@saka.Id">@saka.Pavadinimas</option>
+            }
+        </select>
+    </div>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Aprasymas" class="form-label">Aprašymas</label>
+    <textarea asp-for="Aprasymas" class="form-control" rows="3"></textarea>
+</div>

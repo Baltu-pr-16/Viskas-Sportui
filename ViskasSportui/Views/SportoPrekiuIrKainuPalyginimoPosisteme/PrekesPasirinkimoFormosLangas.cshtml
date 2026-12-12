@@ -1,41 +1,56 @@
-﻿@model ViskasSportui.Models.SportoPreke
-
+@* Prekės pasirinkimo formos langas: prekės pasirinkimo ir palyginimo kriterijai *@
+@model PasiulymuPaieskosUzklausosViewModel
 @{
-    ViewData["Title"] = "Pasiūlymų paieškos forma";
+    ViewData["Title"] = "Prekės pasirinkimas";
+    List<SportoPreke> prekes = ViewBag.Prekes;
 }
 
-<h2>Pasiūlymų paieška internetinėse parduotuvėse</h2>
-<p class="text-muted">Įveskite arba patikslinkite prekės informaciją, pagal kurią bus ieškomi pasiūlymai.</p>
-<hr />
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <h1 class="h3 mb-1">Surinkti pasiūlymus ir palyginti</h1>
+        <p class="text-muted">Pasirinkite katalogo prekę ir palyginimo kriterijus. Pasiūlymai bus surinkti iš internetinių parduotuvių.</p>
 
-<div class="row">
-    <div class="col-md-6">
-        <form asp-action="VykdytiPasiulymuPaieska" method="post">
-            <input type="hidden" asp-for="Id" />
+        <form method="post" asp-action="VykdytiPasiulymuPaieska" class="card card-body">
+            <div asp-validation-summary="All" class="alert alert-danger" style="display: @(ViewData.ModelState.IsValid ? "none" : "block")"></div>
 
             <div class="mb-3">
-                <label asp-for="Pavadinimas" class="form-label">Prekės pavadinimas</label>
-                <input asp-for="Pavadinimas" class="form-control" placeholder="Pvz., Krepšinio kamuolys" />
+                <label asp-for="PrekeId" class="form-label">Sporto prekė *</label>
+                <select asp-for="PrekeId" class="form-select">
+                    <option value="0">-- Pasirinkite prekę --</option>
+                    @foreach (IGrouping<string, SportoPreke> sakosPrekes in prekes.GroupBy(p => p.SportoSaka?.Pavadinimas ?? "Kita"))
+                    {
+                        <optgroup label="@sakosPrekes.Key">
+                            @foreach (SportoPreke preke in sakosPrekes)
+                            {
+                                <option value="@preke.Id">@preke.Gamintojas @preke.Pavadinimas @preke.Modelis</option>
+                            }
+                        </optgroup>
+                    }
+                </select>
             </div>
 
-            <div class="mb-3">
-                <label asp-for="Gamintojas" class="form-label">Gamintojas</label>
-                <input asp-for="Gamintojas" class="form-control" placeholder="Pvz., Spalding" />
+            <div class="row">
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="DidziausiaKaina" class="form-label">Didžiausia kaina (€)</label>
+                    <input asp-for="DidziausiaKaina" type="number" step="0.01" min="0" class="form-control" />
+                </div>
+                <div class="col-sm-6 mb-3">
+                    <label asp-for="Rikiavimas" class="form-label">Rikiuoti pagal kainą</label>
+                    <select asp-for="Rikiavimas" class="form-select">
+                        <option value="didejanciai">Pigiausi pirmi</option>
+                        <option value="mazejanciai">Brangiausi pirmi</option>
+                    </select>
+                </div>
             </div>
 
-            <div class="mb-3">
-                <label asp-for="Modelis" class="form-label">Modelis</label>
-                <input asp-for="Modelis" class="form-control" placeholder="Pvz., TF-1000" />
-            </div>
-
-            <div class="mb-3">
-                <label asp-for="Kategorija" class="form-label">Kategorija</label>
-                <input asp-for="Kategorija" class="form-control" placeholder="Pvz., Krepšinis" />
+            <div class="form-check mb-3">
+                <input asp-for="TikPrieinamos" class="form-check-input" />
+                <label asp-for="TikPrieinamos" class="form-check-label">Rodyti tik prieinamas prekes</label>
             </div>
 
             <div class="d-flex gap-2">
-                <button type="submit" class="btn btn-success">Ieškoti pasiūlymų</button>
-                <a asp-controller="SportoPrekiu" asp-action="Perziura" class="btn btn-secondary">Atšaukti</a>
+                <button type="submit" class="btn btn-success">Surinkti ir palyginti</button>
+                <a asp-controller="SportoPrekiu" asp-action="Perziura" class="btn btn-secondary">Grįžti į sąrašą</a>
             </div>
         </form>
     </div>
