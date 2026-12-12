@@ -18,6 +18,13 @@ public class ViskasSportuiDb : DbContext
   public DbSet<TreniruociuPrograma> TreniruociuProgramos { get; set; }
 public DbSet<Treniruote> Treniruotes { get; set; }
 public DbSet<SportoSaka> SportoSakos { get; set; }
+
+    // Sporto renginių posistemė (sporto šakos – bendros su treniruočių planavimu, apibrėžtos aukščiau)
+    public DbSet<SportoRenginys> SportoRenginiai { get; set; }
+    public DbSet<NaudotojoMegstamasRenginys> NaudotojoMegstamiRenginiai { get; set; }
+    public DbSet<NaudotojoPerziuretasRenginys> NaudotojoPerziuretiRenginiai { get; set; }
+    public DbSet<NaudotojoMegstamaSportoSaka> NaudotojoMegstamosSportoSakos { get; set; }
+
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
         // XAMPP MySQL serveris yra MariaDB 10.4
