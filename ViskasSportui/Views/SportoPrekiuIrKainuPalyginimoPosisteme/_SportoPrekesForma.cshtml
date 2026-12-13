@@ -43,3 +43,55 @@
     <label asp-for="Aprasymas" class="form-label">Aprašymas</label>
     <textarea asp-for="Aprasymas" class="form-control" rows="3"></textarea>
 </div>
+
+@* Prekės savybės. Eilutės pridedamos ir šalinamos naršyklėje, įrašomos kartu su preke. *@
+<fieldset class="mb-3">
+    <legend class="form-label fs-6">Savybės</legend>
+    <div id="savybes">
+        @{ int eilute = 0; }
+        @foreach (PrekesSavybe savybe in Model.Savybes.OrderBy(s => s.Id == 0).ThenBy(s => s.Id))
+        {
+            <div class="row g-2 mb-2 savybe">
+                <input type="hidden" name="Savybes.Index" value="@eilute" />
+                <input type="hidden" name="Savybes[@eilute].Id" value="@savybe.Id" />
+                <div class="col-sm-4"><input name="Savybes[@eilute].Pavadinimas" value="@savybe.Pavadinimas" class="form-control" maxlength="100" placeholder="Pavadinimas" aria-label="Savybės pavadinimas" /></div>
+                <div class="col-sm-3"><input name="Savybes[@eilute].Reiksme" value="@savybe.Reiksme" class="form-control" maxlength="255" placeholder="Reikšmė" aria-label="Savybės reikšmė" /></div>
+                <div class="col-sm-3"><input name="Savybes[@eilute].MatavimoVienetas" value="@savybe.MatavimoVienetas" class="form-control" maxlength="30" placeholder="Mat. vienetas" aria-label="Matavimo vienetas" /></div>
+                <div class="col-sm-2"><button type="button" class="btn btn-outline-danger w-100 salinti-savybe">Šalinti</button></div>
+            </div>
+            eilute++;
+        }
+    </div>
+    <button type="button" id="prideti-savybe" class="btn btn-sm btn-outline-primary">Pridėti savybę</button>
+</fieldset>
+
+<template id="savybes-sablonas">
+    <div class="row g-2 mb-2 savybe">
+        <input type="hidden" name="Savybes.Index" value="NR" />
+        <input type="hidden" name="Savybes[NR].Id" value="0" />
+        <div class="col-sm-4"><input name="Savybes[NR].Pavadinimas" class="form-control" maxlength="100" placeholder="Pavadinimas" aria-label="Savybės pavadinimas" /></div>
+        <div class="col-sm-3"><input name="Savybes[NR].Reiksme" class="form-control" maxlength="255" placeholder="Reikšmė" aria-label="Savybės reikšmė" /></div>
+        <div class="col-sm-3"><input name="Savybes[NR].MatavimoVienetas" class="form-control" maxlength="30" placeholder="Mat. vienetas" aria-label="Matavimo vienetas" /></div>
+        <div class="col-sm-2"><button type="button" class="btn btn-outline-danger w-100 salinti-savybe">Šalinti</button></div>
+    </div>
+</template>
+
+<script>
+    (function () {
+        const savybes = document.getElementById("savybes");
+        const sablonas = document.getElementById("savybes-sablonas").innerHTML;
+        let kitaEilute = @eilute;
+
+        document.getElementById("prideti-savybe").addEventListener("click", function () {
+            savybes.insertAdjacentHTML("beforeend", sablonas.replaceAll("NR", kitaEilute));
+            kitaEilute++;
+            savybes.lastElementChild.querySelector("input:not([type=hidden])").focus();
+        });
+
+        savybes.addEventListener("click", function (ivykis) {
+            if (ivykis.target.classList.contains("salinti-savybe")) {
+                ivykis.target.closest(".savybe").remove();
+            }
+        });
+    })();
+</script>

@@ -113,6 +113,7 @@ namespace ViskasSportui.Controllers
             }
 
             TikrintiSportoSaka(preke);
+            TikrintiSavybes(preke);
             if (ModelState.IsValid)
             {
                 SportoPreke nauja = new SportoPreke
@@ -122,6 +123,7 @@ namespace ViskasSportui.Controllers
                 };
                 PerkeltiDuomenis(preke, nauja);
                 db.SportoPrekes.Add(nauja);
+                IssaugotiSavybes(preke.Savybes, nauja);
                 db.SaveChanges();
                 ViewBag.Sekme = "Sporto prekė sėkmingai įtraukta į katalogą.";
 
@@ -137,7 +139,7 @@ namespace ViskasSportui.Controllers
         // Sporto prekės redagavimo langas su esamais duomenimis
         public IActionResult Redaguoti(int id)
         {
-            SportoPreke preke = db.SportoPrekes.Find(id);
+            SportoPreke preke = db.SportoPrekes.Include(p => p.Savybes).FirstOrDefault(p => p.Id == id);
             if (preke == null)
             {
                 ViewBag.Klaida = "Sporto prekės duomenų rasti nepavyko.";
@@ -156,7 +158,7 @@ namespace ViskasSportui.Controllers
                 return View(RedagavimoLangas, preke);
             }
 
-            SportoPreke esama = db.SportoPrekes.Find(preke.Id);
+            SportoPreke esama = db.SportoPrekes.Include(p => p.Savybes).FirstOrDefault(p => p.Id == preke.Id);
             if (esama == null)
             {
                 ViewBag.Klaida = "Sporto prekės duomenų rasti nepavyko.";
@@ -164,11 +166,17 @@ namespace ViskasSportui.Controllers
             }
 
             TikrintiSportoSaka(preke);
+            TikrintiSavybes(preke);
             if (ModelState.IsValid)
             {
                 PerkeltiDuomenis(preke, esama);
+                IssaugotiSavybes(preke.Savybes, esama);
                 db.SaveChanges();
                 ViewBag.Sekme = "Sporto prekės informacija sėkmingai atnaujinta.";
+
+                // Formoje rodomi išsaugoti duomenys (naujos savybės jau turi id)
+                ModelState.Clear();
+                preke = esama;
             }
 
             return View(RedagavimoLangas, preke);
@@ -243,6 +251,45 @@ namespace ViskasSportui.Controllers
             if (preke.SportoSakaId != 0 && !db.SportoSakos.Any(s => s.Id == preke.SportoSakaId))
             {
                 ModelState.AddModelError(nameof(preke.SportoSakaId), "Pasirinkta sporto šaka nerasta.");
+            }
+        }
+
+        // Visiškai tuščios savybių eilutės praleidžiamos. Užpildytoje eilutėje
+        // privalomi pavadinimas ir reikšmė (DB stulpeliai NOT NULL).
+        private void TikrintiSavybes(SportoPreke preke)
+        {
+            preke.Savybes = preke.Savybes.Where(s =>
+                !string.IsNullOrWhiteSpace(s.Pavadinimas) ||
+                !string.IsNullOrWhiteSpace(s.Reiksme) ||
+                !string.IsNullOrWhiteSpace(s.MatavimoVienetas)).ToList();
+
+            if (preke.Savybes.Any(s => string.IsNullOrWhiteSpace(s.Pavadinimas) || string.IsNullOrWhiteSpace(s.Reiksme)))
+            {
+                ModelState.AddModelError(nameof(preke.Savybes), "Nurodykite kiekvienos savybės pavadinimą ir reikšmę.");
+            }
+        }
+
+        // Įrašo formoje įvestas savybes į lentelę „prekes_savybe“:
+        // esamos atnaujinamos, naujos pridedamos, iš formos pašalintos – ištrinamos.
+        private void IssaugotiSavybes(ICollection<PrekesSavybe> ivestos, SportoPreke irasas)
+        {
+            List<PrekesSavybe> esamos = irasas.Savybes.ToList();
+            db.PrekesSavybes.RemoveRange(esamos.Where(e => !ivestos.Any(s => s.Id == e.Id)));
+
+            // Lentelės „prekes_savybe“ id neturi AUTO_INCREMENT, todėl naujas id = didžiausias + 1
+            int kitasId = db.PrekesSavybes.Any() ? db.PrekesSavybes.Max(s => s.Id) + 1 : 1;
+            foreach (PrekesSavybe ivesta in ivestos)
+            {
+                PrekesSavybe savybe = esamos.FirstOrDefault(e => e.Id == ivesta.Id);
+                if (savybe == null)
+                {
+                    savybe = new PrekesSavybe { Id = kitasId++, PrekeId = irasas.Id };
+                    db.PrekesSavybes.Add(savybe);
+                }
+
+                savybe.Pavadinimas = ivesta.Pavadinimas.Trim();
+                savybe.Reiksme = ivesta.Reiksme.Trim();
+                savybe.MatavimoVienetas = string.IsNullOrWhiteSpace(ivesta.MatavimoVienetas) ? null : ivesta.MatavimoVienetas.Trim();
             }
         }
 
