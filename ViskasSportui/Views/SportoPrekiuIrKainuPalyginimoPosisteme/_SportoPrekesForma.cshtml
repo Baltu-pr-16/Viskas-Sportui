@@ -2,6 +2,7 @@
 @model SportoPreke
 @{
     List<SportoSaka> sportoSakos = ViewBag.SportoSakos;
+    List<PrekesSavybe> katalogoSavybes = ViewBag.KatalogoSavybes;
 }
 
 <div asp-validation-summary="All" class="alert alert-danger" style="display: @(ViewData.ModelState.IsValid ? "none" : "block")"></div>
@@ -54,7 +55,7 @@
             <div class="row g-2 mb-2 savybe">
                 <input type="hidden" name="Savybes.Index" value="@eilute" />
                 <input type="hidden" name="Savybes[@eilute].Id" value="@savybe.Id" />
-                <div class="col-sm-4"><input name="Savybes[@eilute].Pavadinimas" value="@savybe.Pavadinimas" class="form-control" maxlength="100" placeholder="Pavadinimas" aria-label="Savybės pavadinimas" /></div>
+                <div class="col-sm-4"><input name="Savybes[@eilute].Pavadinimas" value="@savybe.Pavadinimas" class="form-control" maxlength="100" placeholder="Savybė" list="katalogo-savybes" autocomplete="off" aria-label="Savybės pavadinimas" /></div>
                 <div class="col-sm-3"><input name="Savybes[@eilute].Reiksme" value="@savybe.Reiksme" class="form-control" maxlength="255" placeholder="Reikšmė" aria-label="Savybės reikšmė" /></div>
                 <div class="col-sm-3"><input name="Savybes[@eilute].MatavimoVienetas" value="@savybe.MatavimoVienetas" class="form-control" maxlength="30" placeholder="Mat. vienetas" aria-label="Matavimo vienetas" /></div>
                 <div class="col-sm-2"><button type="button" class="btn btn-outline-danger w-100 salinti-savybe">Šalinti</button></div>
@@ -65,11 +66,19 @@
     <button type="button" id="prideti-savybe" class="btn btn-sm btn-outline-primary">Pridėti savybę</button>
 </fieldset>
 
+@* Kataloge jau naudojamos savybės: siūlomos rašant pavadinimą, bet galima įrašyti ir naują *@
+<datalist id="katalogo-savybes">
+    @foreach (PrekesSavybe savybe in katalogoSavybes)
+    {
+        <option value="@savybe.Pavadinimas" data-vienetas="@(savybe.MatavimoVienetas ?? "")"></option>
+    }
+</datalist>
+
 <template id="savybes-sablonas">
     <div class="row g-2 mb-2 savybe">
         <input type="hidden" name="Savybes.Index" value="NR" />
         <input type="hidden" name="Savybes[NR].Id" value="0" />
-        <div class="col-sm-4"><input name="Savybes[NR].Pavadinimas" class="form-control" maxlength="100" placeholder="Pavadinimas" aria-label="Savybės pavadinimas" /></div>
+        <div class="col-sm-4"><input name="Savybes[NR].Pavadinimas" class="form-control" maxlength="100" placeholder="Savybė" list="katalogo-savybes" autocomplete="off" aria-label="Savybės pavadinimas" /></div>
         <div class="col-sm-3"><input name="Savybes[NR].Reiksme" class="form-control" maxlength="255" placeholder="Reikšmė" aria-label="Savybės reikšmė" /></div>
         <div class="col-sm-3"><input name="Savybes[NR].MatavimoVienetas" class="form-control" maxlength="30" placeholder="Mat. vienetas" aria-label="Matavimo vienetas" /></div>
         <div class="col-sm-2"><button type="button" class="btn btn-outline-danger w-100 salinti-savybe">Šalinti</button></div>
@@ -91,6 +100,20 @@
         savybes.addEventListener("click", function (ivykis) {
             if (ivykis.target.classList.contains("salinti-savybe")) {
                 ivykis.target.closest(".savybe").remove();
+            }
+        });
+
+        // Pasirinkus esamą savybę, įrašomas jos matavimo vienetas (naudotojo įvestas vienetas nekeičiamas)
+        savybes.addEventListener("input", function (ivykis) {
+            if (!ivykis.target.name.endsWith(".Pavadinimas")) {
+                return;
+            }
+            const pavadinimas = ivykis.target.value.trim().toLowerCase();
+            const esama = [...document.querySelectorAll("#katalogo-savybes option")]
+                .find(o => o.value.toLowerCase() === pavadinimas);
+            const vienetas = ivykis.target.closest(".savybe").querySelector("input[name$='.MatavimoVienetas']");
+            if (esama && (vienetas.value === "" || vienetas.value === vienetas.dataset.siulomas)) {
+                vienetas.value = vienetas.dataset.siulomas = esama.dataset.vienetas;
             }
         });
     })();

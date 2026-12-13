@@ -99,7 +99,7 @@ namespace ViskasSportui.Controllers
         // Langas pats parodo, kad funkcija prieinama tik administratoriui.
         public IActionResult Sukurti()
         {
-            ViewBag.SportoSakos = SportoSakos();
+            ParuostiFormosSarasus();
             return View(IvedimoLangas, new SportoPreke());
         }
 
@@ -132,7 +132,7 @@ namespace ViskasSportui.Controllers
                 preke = new SportoPreke();
             }
 
-            ViewBag.SportoSakos = SportoSakos();
+            ParuostiFormosSarasus();
             return View(IvedimoLangas, preke);
         }
 
@@ -144,7 +144,7 @@ namespace ViskasSportui.Controllers
             {
                 ViewBag.Klaida = "Sporto prekės duomenų rasti nepavyko.";
             }
-            ViewBag.SportoSakos = SportoSakos();
+            ParuostiFormosSarasus();
             return View(RedagavimoLangas, preke);
         }
 
@@ -152,7 +152,7 @@ namespace ViskasSportui.Controllers
         [ValidateAntiForgeryToken]
         public IActionResult Redaguoti(SportoPreke preke)
         {
-            ViewBag.SportoSakos = SportoSakos();
+            ParuostiFormosSarasus();
             if (!ArAdministratorius())
             {
                 return View(RedagavimoLangas, preke);
@@ -177,6 +177,7 @@ namespace ViskasSportui.Controllers
                 // Formoje rodomi išsaugoti duomenys (naujos savybės jau turi id)
                 ModelState.Clear();
                 preke = esama;
+                ParuostiFormosSarasus();
             }
 
             return View(RedagavimoLangas, preke);
@@ -267,6 +268,15 @@ namespace ViskasSportui.Controllers
             {
                 ModelState.AddModelError(nameof(preke.Savybes), "Nurodykite kiekvienos savybės pavadinimą ir reikšmę.");
             }
+
+            bool kartojasi = preke.Savybes
+                .Where(s => !string.IsNullOrWhiteSpace(s.Pavadinimas))
+                .GroupBy(s => s.Pavadinimas.Trim(), StringComparer.OrdinalIgnoreCase)
+                .Any(g => g.Count() > 1);
+            if (kartojasi)
+            {
+                ModelState.AddModelError(nameof(preke.Savybes), "Ta pati savybė prekei nurodyta kelis kartus.");
+            }
         }
 
         // Įrašo formoje įvestas savybes į lentelę „prekes_savybe“:
@@ -274,6 +284,7 @@ namespace ViskasSportui.Controllers
         private void IssaugotiSavybes(ICollection<PrekesSavybe> ivestos, SportoPreke irasas)
         {
             List<PrekesSavybe> esamos = irasas.Savybes.ToList();
+            List<PrekesSavybe> katalogoSavybes = KatalogoSavybes(irasas.Id);
             db.PrekesSavybes.RemoveRange(esamos.Where(e => !ivestos.Any(s => s.Id == e.Id)));
 
             // Lentelės „prekes_savybe“ id neturi AUTO_INCREMENT, todėl naujas id = didžiausias + 1
@@ -287,7 +298,11 @@ namespace ViskasSportui.Controllers
                     db.PrekesSavybes.Add(savybe);
                 }
 
-                savybe.Pavadinimas = ivesta.Pavadinimas.Trim();
+                // Jei tokią savybę jau turi kita prekė, imamas jos pavadinimas („svoris“ įrašoma kaip „Svoris“)
+                string pavadinimas = ivesta.Pavadinimas.Trim();
+                PrekesSavybe katalogo = katalogoSavybes.FirstOrDefault(k =>
+                    k.Pavadinimas.Equals(pavadinimas, StringComparison.OrdinalIgnoreCase));
+                savybe.Pavadinimas = katalogo == null ? pavadinimas : katalogo.Pavadinimas;
                 savybe.Reiksme = ivesta.Reiksme.Trim();
                 savybe.MatavimoVienetas = string.IsNullOrWhiteSpace(ivesta.MatavimoVienetas) ? null : ivesta.MatavimoVienetas.Trim();
             }
@@ -302,6 +317,30 @@ namespace ViskasSportui.Controllers
             irasas.Aprasymas = string.IsNullOrWhiteSpace(ivesta.Aprasymas) ? null : ivesta.Aprasymas.Trim();
             irasas.Kategorija = ivesta.Kategorija.Trim();
             irasas.SportoSakaId = ivesta.SportoSakaId;
+        }
+
+        // Sąrašai prekės formai: sporto šakos ir kataloge jau naudojamos savybės
+        private void ParuostiFormosSarasus()
+        {
+            ViewBag.SportoSakos = SportoSakos();
+            ViewBag.KatalogoSavybes = KatalogoSavybes();
+        }
+
+        // Kataloge jau naudojamos savybės: kiekvienas pavadinimas vieną kartą, su dažniausiu matavimo vienetu
+        private List<PrekesSavybe> KatalogoSavybes(int isskyrusPreke = 0)
+        {
+            return db.PrekesSavybes
+                .Where(s => s.PrekeId != isskyrusPreke)
+                .Select(s => new { s.Pavadinimas, s.MatavimoVienetas })
+                .ToList()
+                .GroupBy(s => s.Pavadinimas, StringComparer.OrdinalIgnoreCase)
+                .Select(g => new PrekesSavybe
+                {
+                    Pavadinimas = g.First().Pavadinimas,
+                    MatavimoVienetas = g.GroupBy(s => s.MatavimoVienetas).OrderByDescending(v => v.Count()).First().Key
+                })
+                .OrderBy(s => s.Pavadinimas)
+                .ToList();
         }
 
         private List<SportoSaka> SportoSakos()
